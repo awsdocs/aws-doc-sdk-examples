@@ -10,11 +10,11 @@ Previously, SSM document sharing was limited to individual AWS account IDs (up t
 
 Before sharing, the scenario checks the account's organization status and asks before creating anything:
 
-- **No organization:** creates an organization and two OUs with an AWS CloudFormation stack. The account becomes the management account. Deleting the stack at cleanup also deletes the organization.
-- **Management account of an organization:** creates two OUs under the root. The existing organization is not changed.
+- **No organization:** creates an organization and two OUs with an AWS CloudFormation stack, and turns on RAM sharing with the organization. The account becomes the management account. Deleting the stack at cleanup also deletes the organization.
+- **Management account of an organization:** creates two OUs under the root and turns on RAM sharing with the organization. Cleanup deletes the OUs but leaves RAM sharing with the organization turned on, because it is a setting for the whole organization.
 - **Member account:** creates nothing. You enter the ARNs of existing OUs instead.
 
-When the scenario creates the OUs, it also enables RAM sharing with the organization. That setting is left on at cleanup.
+The scenario only deletes documents that it creates. If you enter the name of a document that already exists, it asks for a different name.
 
 ## Scenario Steps
 
@@ -71,7 +71,7 @@ python scenario_share_ssm_documents.py
 The scenario is interactive and will prompt you for:
 - Whether to create the organization resources (OUs, and an organization if the
   account has none)
-- A unique name for the SSM document
+- A unique name for the SSM document (the scenario asks again if the name is already used)
 - A name for the RAM resource share
 - The ARN of a target organization or OU, if the scenario didn't create OUs
 - Whether to add a second OU

@@ -13,8 +13,8 @@ This scenario walks through creating an SSM document, sharing it with an entire 
 
 If the account does not already have these resources, the scenario's setup steps create them with an AWS CloudFormation stack, after the user confirms:
 
-- If the account is not part of an organization, the stack creates an organization (all features enabled) and two OUs, and the account becomes the management account.
-- If the account is the management account of an existing organization, the stack creates only two OUs under the root. No organization is created.
+- If the account is not part of an organization, the stack creates an organization (all features enabled) and two OUs, and the account becomes the management account. The prompt says that RAM sharing with the organization will also be turned on.
+- If the account is the management account of an existing organization, the stack creates only two OUs under the root. No organization is created. The prompt says that the scenario will also turn on RAM sharing with the organization, that this setting applies to the whole organization, and that cleanup leaves it on.
 - If the account is a member account of an organization, nothing is created. The scenario asks the user for existing OU ARNs, because only the management account can create OUs or enable RAM sharing.
 
 When it creates resources, the scenario also enables RAM sharing with the organization. At the end of the scenario, prompt the user if they want to clean up. Cleanup deletes the stack, which deletes the OUs and, if the stack created it, the organization.
@@ -72,7 +72,8 @@ This scenario demonstrates how to create an SSM document and share it across an 
      - `DocumentFormat`: `YAML`
      - `Tags`: `[{Key: "Purpose", Value: "OrgSharing"}, {Key: "ManagedBy", Value: "CentralOps"}]`
    - Confirm the response returns a `DocumentDescription` with `Status` equal to `Active`.
-   - Store the document `Name` for use in subsequent steps.
+   - If `CreateDocument` fails with `DocumentAlreadyExists`, tell the user that a document with that name already exists, ask for a different name, and try again. The scenario must never change or delete a document that it did not create.
+   - Store the document `Name` for use in subsequent steps only after `CreateDocument` succeeds, so that cleanup deletes only documents that the scenario created.
 
 2. **Verify the document was created successfully.**
    - Call `DescribeDocument` with `Name` set to the document name from Step 1.
@@ -121,7 +122,7 @@ A document shared through RAM is managed by RAM. SSM rejects `DescribeDocumentPe
 
 Demonstrate the traditional account-level sharing method for comparison. Because a RAM-shared document can't also be shared by account, use a second document.
 
-- Call SSM `CreateDocument` to create a second Automation document named `<first document name>-direct`, using the same content.
+- Call SSM `CreateDocument` to create a second Automation document named `<first document name>-direct`, using the same content. If a document with that name already exists, skip this step and tell the user. Store the name for cleanup only after `CreateDocument` succeeds.
 - Call SSM `ModifyDocumentPermission` with:
   - `Name`: The second document name
   - `PermissionType`: `Share`
@@ -196,7 +197,11 @@ Welcome to the SSM Document Sharing with Organizations/OUs Scenario
 
 This account is the management account of organization o-exampleorgid.
 
-Create two OUs under the root of this organization for the scenario? (y/n) y
+The scenario can create two OUs under the root of this organization
+and turn on RAM sharing with the organization. RAM sharing applies to
+the whole organization, so cleanup deletes the OUs but leaves it on.
+
+Create two OUs and turn on RAM sharing with this organization? (y/n) y
 Creating stack 'ssm-document-sharing-1a2b3c4d'. This can take a few minutes...
 Created OU: arn:aws:organizations::111122223333:ou/o-exampleorgid/ou-exam-11111111
 Created OU: arn:aws:organizations::111122223333:ou/o-exampleorgid/ou-exam-22222222
@@ -311,7 +316,7 @@ Scenario complete!
 
 | Action | Exception | Handling |
 |--------|-----------|----------|
-| SSM CreateDocument | DocumentAlreadyExists | Check if a document with the same name already exists. Use a unique name or delete the existing document before creating a new one. |
+| SSM CreateDocument | DocumentAlreadyExists | A document with the same name already exists. Do not change or delete it. In Setup, ask for a different name. In Step 5, skip the step. |
 | SSM DescribeDocument | InvalidDocument | Verify the document name is correct and the document exists in the current Region. The document may have been deleted or the name may be misspelled. |
 | SSM ModifyDocumentPermission | DocumentPermissionLimit | The document cannot be shared with more accounts. You can share privately with up to 1,000 accounts total and up to 20 per API call. Use RAM for organization/OU-level sharing instead. |
 | SSM DescribeDocumentPermission | InvalidPermissionType | The only valid permission type is Share. Verify the PermissionType parameter is set correctly. |

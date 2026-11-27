@@ -166,7 +166,8 @@ class ShareSsmDocumentsScenario:
             print(
                 "This account is not part of an AWS Organization, and sharing with\n"
                 "an organization or OU requires one. The scenario can create an\n"
-                "organization and two OUs with an AWS CloudFormation stack.\n"
+                "organization and two OUs with an AWS CloudFormation stack, and turn\n"
+                "on RAM sharing with the organization.\n"
                 "\nNote: this account becomes the organization's management account.\n"
                 "If you choose cleanup at the end, the stack and the organization are\n"
                 "deleted. If you skip cleanup, they remain until you delete the stack.\n"
@@ -190,10 +191,13 @@ class ShareSsmDocumentsScenario:
             print(
                 f"This account is the management account of organization "
                 f"{organization['Id']}.\n"
+                "\nThe scenario can create two OUs under the root of this organization\n"
+                "and turn on RAM sharing with the organization. RAM sharing applies to\n"
+                "the whole organization, so cleanup deletes the OUs but leaves it on.\n"
             )
             create = q.ask(
-                "Create two OUs under the root of this organization for the "
-                "scenario? (y/n) ",
+                "Create two OUs and turn on RAM sharing with this organization? "
+                "(y/n) ",
                 q.is_yesno,
             )
             if not create:
@@ -226,24 +230,38 @@ class ShareSsmDocumentsScenario:
         print(f"Current account: {account_id}")
         print(f"Current region:  {region}\n")
 
-        self.document_name = q.ask(
-            "Enter a unique name for the SSM document "
-            "(e.g., OrgShared-PatchBaseline-Automation): ",
-            q.non_empty,
-        )
-
-        print(f"\nCreating SSM Automation document '{self.document_name}'...")
         tags = [
             {"Key": "Purpose", "Value": "OrgSharing"},
             {"Key": "ManagedBy", "Value": "CentralOps"},
         ]
-        doc_desc = self.ssm_wrapper.create_document(
-            name=self.document_name,
-            content=SAMPLE_AUTOMATION_CONTENT,
-            document_type="Automation",
-            document_format="YAML",
-            tags=tags,
-        )
+        while True:
+            document_name = q.ask(
+                "Enter a unique name for the SSM document "
+                "(e.g., OrgShared-PatchBaseline-Automation): ",
+                q.non_empty,
+            )
+            print(f"\nCreating SSM Automation document '{document_name}'...")
+            try:
+                doc_desc = self.ssm_wrapper.create_document(
+                    name=document_name,
+                    content=SAMPLE_AUTOMATION_CONTENT,
+                    document_type="Automation",
+                    document_format="YAML",
+                    tags=tags,
+                )
+            except ClientError as err:
+                if err.response["Error"]["Code"] != "DocumentAlreadyExists":
+                    raise
+                print(
+                    f"A document named '{document_name}' already exists. "
+                    "The scenario doesn't change documents it didn't create.\n"
+                    "Enter a different name.\n"
+                )
+                continue
+            break
+        # Record the name only now that this scenario has created the document, so
+        # that cleanup never deletes a document that already existed.
+        self.document_name = document_name
         status = doc_desc.get("Status", "Unknown")
         print(f"Document created with status: {status}")
 
@@ -452,14 +470,26 @@ class ShareSsmDocumentsScenario:
             print("Skipping direct account sharing demonstration.")
             return
 
-        self.direct_document_name = f"{self.document_name}-direct"
-        print(f"\nCreating SSM Automation document '{self.direct_document_name}'...")
-        self.ssm_wrapper.create_document(
-            name=self.direct_document_name,
-            content=SAMPLE_AUTOMATION_CONTENT,
-            document_type="Automation",
-            document_format="YAML",
-        )
+        direct_document_name = f"{self.document_name}-direct"
+        print(f"\nCreating SSM Automation document '{direct_document_name}'...")
+        try:
+            self.ssm_wrapper.create_document(
+                name=direct_document_name,
+                content=SAMPLE_AUTOMATION_CONTENT,
+                document_type="Automation",
+                document_format="YAML",
+            )
+        except ClientError as err:
+            if err.response["Error"]["Code"] != "DocumentAlreadyExists":
+                raise
+            print(
+                f"A document named '{direct_document_name}' already exists, so "
+                "this step is skipped. The scenario doesn't change documents it "
+                "didn't create."
+            )
+            return
+        # Record the name only now that this scenario has created the document.
+        self.direct_document_name = direct_document_name
 
         self.direct_share_account_id = q.ask(
             "\nEnter an AWS account ID to share with (e.g., 444455556666): ",
@@ -619,7 +649,10 @@ def main() -> None:
     scenario = ShareSsmDocumentsScenario(
         ssm_wrapper, ram_wrapper, sts_client, OrganizationSetup.from_client()
     )
-    scenario.run_scenario()
+    try:
+        scenario.run_scenario()
+    except Exception:
+        logging.exception("Something went wrong with the demo.")
 
 
 if __name__ == "__main__":
