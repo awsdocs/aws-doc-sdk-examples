@@ -52,7 +52,6 @@ members = [
     "sending-presigned-requests",
     "ses",
     "sitewise",
-    "snowball",
     "sns",
     "sqs",
     "ssm",
