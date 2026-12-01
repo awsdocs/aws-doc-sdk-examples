@@ -15,9 +15,12 @@ import software.amazon.awssdk.services.athena.model.WorkGroup;
 import software.amazon.awssdk.services.cloudformation.CloudFormationAsyncClient;
 import software.amazon.awssdk.services.cloudformation.model.CloudFormationException;
 import software.amazon.awssdk.services.cloudformation.model.CreateStackRequest;
+import software.amazon.awssdk.services.cloudformation.model.CreateStackResponse;
 import software.amazon.awssdk.services.cloudformation.model.DeleteStackRequest;
 import software.amazon.awssdk.services.cloudformation.model.DescribeStacksRequest;
 import software.amazon.awssdk.services.cloudformation.model.DescribeStacksResponse;
+import software.amazon.awssdk.services.cloudformation.model.Output;
+import software.amazon.awssdk.services.cloudformation.model.Stack;
 import software.amazon.awssdk.services.cloudformation.model.StackStatus;
 import software.amazon.awssdk.services.s3.S3AsyncClient;
 import software.amazon.awssdk.services.s3.model.DeleteBucketRequest;
@@ -38,16 +41,36 @@ public class AthenaScenario {
     private static final Logger logger = LoggerFactory.getLogger(AthenaScenario.class);
 
     public static void main(String[] args) {
-        String uniqueId = UUID.randomUUID().toString().substring(0, 8);
-        String stackName = "athena-basics-" + uniqueId;
-        String bucketName = "athena-results-" + uniqueId;
-        String workGroupName = "athena-basics-" + uniqueId;
-        String namedQueryId = null;
-        boolean workGroupCreated = false;
-
         CloudFormationAsyncClient cfnClient = CloudFormationAsyncClient.builder().build();
         S3AsyncClient s3Client = S3AsyncClient.builder().build();
-        AthenaActions actions = new AthenaActions();
+        try {
+            run(cfnClient, s3Client, new AthenaActions());
+        } finally {
+            cfnClient.close();
+            s3Client.close();
+            AthenaActions.closeClient();
+        }
+    }
+
+    /**
+     * Runs the scenario with the given clients.
+     *
+     * <p>Cleanup deletes only the resources that this run created. A failure is logged,
+     * cleanup runs, and then the original exception is rethrown, so a failed run never
+     * reports success.</p>
+     */
+    public static void run(CloudFormationAsyncClient cfnClient, S3AsyncClient s3Client, AthenaActions actions) {
+        String uniqueId = UUID.randomUUID().toString().substring(0, 8);
+        String stackName = "athena-basics-" + uniqueId;
+        String requestedBucketName = "athena-results-" + uniqueId;
+        String workGroupName = "athena-basics-" + uniqueId;
+
+        // Resources this run owns. Each value is set only after the service confirms
+        // that the resource exists, and cleanup uses only these values.
+        String stackId = null;
+        String provisionedBucket = null;
+        String namedQueryId = null;
+        boolean workGroupCreated = false;
 
         try {
             // Setup: Create S3 bucket via CloudFormation
@@ -73,18 +96,26 @@ public class AthenaScenario {
                     }
                   }
                 }
-                """.formatted(bucketName);
+                """.formatted(requestedBucketName);
 
-            cfnClient.createStack(CreateStackRequest.builder()
+            CreateStackResponse createResponse = cfnClient.createStack(CreateStackRequest.builder()
                 .stackName(stackName)
                 .templateBody(template)
                 .build()).join();
+            // Keep the stack ID. Cleanup deletes this exact stack, never one found by name.
+            stackId = createResponse.stackId();
 
             logger.info("Creating CloudFormation stack: {}", stackName);
-            waitForStack(cfnClient, stackName, StackStatus.CREATE_COMPLETE);
+            Stack stack = waitForStack(cfnClient, stackId, StackStatus.CREATE_COMPLETE);
+            // The bucket to use and later empty is the one that this stack reports.
+            provisionedBucket = stack.outputs().stream()
+                .filter(output -> "BucketName".equals(output.outputKey()))
+                .map(Output::outputValue)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("The stack did not report a bucket name."));
             logger.info("Stack created successfully.");
 
-            String s3OutputLocation = "s3://" + bucketName + "/results/";
+            String s3OutputLocation = "s3://" + provisionedBucket + "/results/";
 
             // Step 1: Create a workgroup
             logger.info("\nStep 1: Creating workgroup '{}'...", workGroupName);
@@ -114,9 +145,11 @@ public class AthenaScenario {
             logger.info("Named query created with ID: {}", namedQueryId);
 
             // Step 4: Create a prepared statement
+            // A statement name must start with a letter or underscore and can then contain
+            // only letters, digits, underscores, '@' and ':'. Hyphens are not allowed.
             logger.info("\nStep 4: Creating a prepared statement...");
             actions.createPreparedStatementAsync(
-                "sample-prepared-stmt",
+                "sample_prepared_stmt",
                 "SELECT ? AS greeting",
                 workGroupName
             ).join();
@@ -177,13 +210,14 @@ public class AthenaScenario {
 
         } catch (CompletionException e) {
             logger.error("Scenario failed: {}", e.getCause() != null ? e.getCause().getMessage() : e.getMessage());
-        } catch (Exception e) {
+            throw e;
+        } catch (RuntimeException e) {
             logger.error("Scenario failed: {}", e.getMessage());
+            throw e;
         } finally {
-            // Cleanup
+            // Cleanup: delete only what this run created, then let any failure propagate.
             logger.info("\n=== Cleaning up resources ===");
 
-            // Delete named query
             if (namedQueryId != null) {
                 try {
                     actions.deleteNamedQueryAsync(namedQueryId).join();
@@ -193,7 +227,6 @@ public class AthenaScenario {
                 }
             }
 
-            // Delete workgroup (only if it was created)
             if (workGroupCreated) {
                 try {
                     actions.deleteWorkGroupAsync(workGroupName).join();
@@ -203,37 +236,38 @@ public class AthenaScenario {
                 }
             }
 
-            // Empty and delete the S3 bucket, then delete the stack
-            try {
-                emptyBucket(s3Client, bucketName);
-                cfnClient.deleteStack(DeleteStackRequest.builder()
-                    .stackName(stackName)
-                    .build()).join();
-                logger.info("Deleting CloudFormation stack: {}", stackName);
-                waitForStackDeletion(cfnClient, stackName);
-                logger.info("Stack deleted.");
-            } catch (Exception e) {
-                logger.warn("Could not delete stack: {}", e.getMessage());
+            // Empty only the bucket that the stack reported, then delete the stack by ID.
+            if (provisionedBucket != null) {
+                emptyBucket(s3Client, provisionedBucket);
             }
-
-            cfnClient.close();
-            s3Client.close();
-            AthenaActions.closeClient();
-
-            logger.info("\nAmazon Athena Basics scenario complete!");
-            logger.info("Successfully demonstrated:");
-            logger.info(" - Creating and inspecting a workgroup with S3 output");
-            logger.info(" - Saving a named query for reuse");
-            logger.info(" - Creating a prepared statement");
-            logger.info(" - Running a SQL query and waiting for completion");
-            logger.info(" - Retrieving paginated query results");
-            logger.info(" - Listing paginated query execution history");
-            logger.info(" - Cleaning up all resources");
+            if (stackId != null) {
+                try {
+                    cfnClient.deleteStack(DeleteStackRequest.builder()
+                        .stackName(stackId)
+                        .build()).join();
+                    logger.info("Deleting CloudFormation stack: {}", stackName);
+                    waitForStackDeletion(cfnClient, stackId);
+                    logger.info("Stack deleted.");
+                } catch (Exception e) {
+                    logger.warn("Could not delete stack: {}", e.getMessage());
+                }
+            }
         }
+
+        // Reached only when every step succeeded.
+        logger.info("\nAmazon Athena Basics scenario complete!");
+        logger.info("Successfully demonstrated:");
+        logger.info(" - Creating and inspecting a workgroup with S3 output");
+        logger.info(" - Saving a named query for reuse");
+        logger.info(" - Creating a prepared statement");
+        logger.info(" - Running a SQL query and waiting for completion");
+        logger.info(" - Retrieving paginated query results");
+        logger.info(" - Listing paginated query execution history");
+        logger.info(" - Cleaning up all resources");
     }
 
-    private static void waitForStack(CloudFormationAsyncClient cfnClient, String stackName,
-                                     StackStatus targetStatus) {
+    private static Stack waitForStack(CloudFormationAsyncClient cfnClient, String stackName,
+                                      StackStatus targetStatus) {
         int maxAttempts = 60;
         for (int i = 0; i < maxAttempts; i++) {
             try {
@@ -241,9 +275,10 @@ public class AthenaScenario {
                     .stackName(stackName)
                     .build()).join();
                 if (!resp.stacks().isEmpty()) {
-                    StackStatus status = resp.stacks().get(0).stackStatus();
+                    Stack stack = resp.stacks().get(0);
+                    StackStatus status = stack.stackStatus();
                     if (status == targetStatus) {
-                        return;
+                        return stack;
                     }
                     if (status.toString().endsWith("FAILED") || status.toString().endsWith("ROLLBACK_COMPLETE")) {
                         throw new RuntimeException("Stack reached status: " + status);
