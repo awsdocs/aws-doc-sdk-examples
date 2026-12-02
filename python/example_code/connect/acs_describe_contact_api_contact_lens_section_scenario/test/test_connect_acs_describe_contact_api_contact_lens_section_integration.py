@@ -17,7 +17,7 @@ from unittest.mock import patch
 import boto3
 import pytest
 
-from aws_connect_wrapper import ConnectWrapper
+from connect_wrapper import ConnectWrapper
 from acs_describe_contact_api_contact_lens_section_scenario import run_scenario
 
 

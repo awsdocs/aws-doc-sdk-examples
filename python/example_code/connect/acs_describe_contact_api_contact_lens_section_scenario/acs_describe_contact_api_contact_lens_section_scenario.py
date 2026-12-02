@@ -28,7 +28,7 @@ import sys
 import boto3
 from botocore.exceptions import ClientError
 
-from aws_connect_wrapper import ConnectWrapper
+from connect_wrapper import ConnectWrapper
 
 logger = logging.getLogger(__name__)
 
