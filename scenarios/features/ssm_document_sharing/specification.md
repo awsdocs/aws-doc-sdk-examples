@@ -6,18 +6,19 @@ This scenario walks through creating an SSM document, sharing it with an entire 
 
 ### Resources
 
-- An AWS account that is a member of an AWS Organization (the management account or a delegated administrator)
+- An AWS account that is part of an AWS Organization (the management account or a member account). The organization must already exist. The scenario does not create one.
 - A target Organization or Organizational Unit (OU) to share with
 - IAM permissions for both SSM and RAM API operations
 - AWS Organizations integration enabled in RAM settings
 
-If the account does not already have these resources, the scenario's setup steps create them with an AWS CloudFormation stack, after the user confirms:
+Before it creates anything, the scenario checks that the account is part of an organization. If the account is not part of one, the scenario explains that an organization is required, gives a link to the AWS Organizations guide for creating one, recommends running the scenario again after the organization exists, and ends. It creates nothing, asks no questions, and does not ask about cleanup.
 
-- If the account is not part of an organization, the stack creates an organization (all features enabled) and two OUs, and the account becomes the management account. The prompt says that RAM sharing with the organization will also be turned on.
-- If the account is the management account of an existing organization, the stack creates only two OUs under the root. No organization is created. The prompt says that the scenario will also turn on RAM sharing with the organization, that this setting applies to the whole organization, and that cleanup leaves it on.
+If the account is part of an organization, the scenario's setup steps create the OUs it needs with an AWS CloudFormation stack, after the user confirms:
+
+- If the account is the management account of the organization, the stack creates two OUs under the root. The prompt says that the scenario will also turn on RAM sharing with the organization, that this setting applies to the whole organization, and that cleanup leaves it on.
 - If the account is a member account of an organization, nothing is created. The scenario asks the user for existing OU ARNs, because only the management account can create OUs or enable RAM sharing.
 
-When it creates resources, the scenario also enables RAM sharing with the organization. At the end of the scenario, prompt the user if they want to clean up. Cleanup deletes the stack, which deletes the OUs and, if the stack created it, the organization.
+When it creates resources, the scenario also enables RAM sharing with the organization. At the end of the scenario, prompt the user if they want to clean up. Cleanup deletes the stack, which deletes the OUs.
 
 ### Relevant documentation
 
@@ -89,6 +90,7 @@ Create a RAM resource share that includes the SSM document as a resource and tar
   - `principals`: The ARN of the target organization or OU (e.g., `arn:aws:organizations::<management-account-id>:organization/o-exampleorgid` or `arn:aws:organizations::<management-account-id>:ou/o-exampleorgid/ou-examplerootid-exampleouid123`)
   - `allowExternalPrincipals`: `false` (restrict to organization members only)
   - `tags`: `[{key: "Feature", value: "SsmDocumentSharing"}]`
+- If the call fails with `UnknownResourceException` because RAM doesn't recognize the OU yet (this is normal for a few minutes after an OU is created or sharing is turned on), wait 15 seconds and try again, for up to 24 attempts. If every attempt fails, tell the user that RAM hasn't finished setting up sharing, that running the scenario again is safe (setup turns RAM sharing on again), and that the cleanup question follows. Then stop the scenario and ask about cleanup.
 - Confirm the response contains a `resourceShare` object with `status` equal to `PENDING` or `ACTIVE`.
 - Store the `resourceShareArn` for use in subsequent steps.
 
@@ -153,6 +155,7 @@ Cleanup must occur in the correct order to avoid errors:
 2. **Delete the RAM resource share.**
    - Call RAM `DeleteResourceShare` with:
      - `resourceShareArn`: The resource share ARN
+   - If the call fails with `InvalidStateTransitionException` because an association is still being updated, wait 5 seconds and try again, for up to about 60 seconds.
    - Confirm the response returns `returnValue` equal to `true`.
 
 3. **Remove direct account-level sharing and delete the second document (if created in Step 5).**
@@ -186,7 +189,7 @@ The key advantage demonstrated is that RAM-based sharing with organizations and 
 
 ## Example Output
 
-The following output is from a run in the management account of an existing organization. IDs are replaced with example values, and repeated "Press Enter to continue..." prompts are omitted.
+The following output is from a run in the management account of an organization. IDs are replaced with example values, and repeated "Press Enter to continue..." prompts are omitted.
 
 ```
 ======================================================================
@@ -310,6 +313,33 @@ Scenario complete!
 ======================================================================
 ```
 
+### Example output when the account has no organization
+
+The scenario ends after the check. It creates nothing and does not ask about cleanup.
+
+```
+======================================================================
+Welcome to the SSM Document Sharing with Organizations/OUs Scenario
+======================================================================
+
+This scenario demonstrates how to create an SSM document and share
+it across an AWS Organization or specific Organizational Units (OUs)
+using AWS Resource Access Manager (RAM).
+
+
+--- Organization Required ---
+
+This account is not part of an AWS Organization. Sharing a document
+with an organization or OU requires one, so the scenario can't
+continue.
+
+To create an organization, see:
+https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_org_create.html
+
+When the organization exists, run this scenario again.
+Nothing was created, so there is nothing to clean up.
+```
+
 ---
 
 ## Errors
@@ -325,8 +355,9 @@ Scenario complete!
 | RAM CreateResourceShare | MalformedArnException | Verify the resource ARN and principal ARN formats are correct. SSM document ARN format: arn:aws:ssm:region:account-id:document/document-name. Organization ARN format: arn:aws:organizations::account-id:organization/o-id. |
 | RAM AssociateResourceShare | OperationNotPermittedException | The caller does not have permission to perform this operation. Verify IAM policies grant ram:AssociateResourceShare and that AWS Organizations integration is enabled in RAM settings. |
 | RAM GetResourceShares | InvalidParameterException | Verify the resourceOwner parameter is set to SELF or OTHER-ACCOUNTS, and any provided resource share ARNs are properly formatted. |
+| RAM CreateResourceShare | UnknownResourceException | RAM doesn't recognize the OU or organization yet. Wait and try again for about 6 minutes. If it still fails, tell the user, ask about cleanup, and recommend running the scenario again. |
 | RAM DisassociateResourceShare | UnknownResourceException | The specified resource share or principal was not found. Verify the resource share ARN exists and the principal is currently associated. |
-| RAM DeleteResourceShare | InvalidStateTransitionException | The resource share is not in a valid state for deletion. Ensure all associations have been removed and the share is in ACTIVE state before deleting. |
+| RAM DeleteResourceShare | InvalidStateTransitionException | The resource share is not in a valid state for deletion, for example while an association is still being updated. Wait and try again for up to about 60 seconds. Ensure all associations have been removed and the share is in ACTIVE state before deleting. |
 
 ---
 

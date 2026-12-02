@@ -122,7 +122,7 @@ python ssm_getting_started.py
 
 This example shows you how to share documents with organizations and organizational units by using resource shares.
 
-- Create an organization and two organizational units, if the account has none.
+- Check that an organization exists, and create two organizational units to share with.
 - Create a document to share.
 - Share the document with an organization or organizational unit by using a resource share.
 - Verify the resource share.
@@ -132,6 +132,10 @@ This example shows you how to share documents with organizations and organizatio
 - Clean up all resources in the correct dependency order.
 
 <!--custom.scenario_prereqs.ssm_ShareDocuments_Scenario.start-->
+This scenario requires an existing AWS Organization:
+
+* An AWS account that is part of the organization. In the management account, the scenario can create two OUs and turn on RAM sharing with the organization. In a member account, you enter the ARNs of existing OUs.
+* If the account has no organization, the scenario explains how to create one and ends without creating anything. Create the organization, then run the scenario again.
 <!--custom.scenario_prereqs.ssm_ShareDocuments_Scenario.end-->
 
 Start the example by running the following at a command prompt:

@@ -8,8 +8,8 @@ Helper class that prepares the AWS Organizations resources needed by the SSM
 document sharing scenario. It can:
 
 * Find out whether the current account belongs to an organization.
-* Use an AWS CloudFormation stack to create an organization (only if none exists)
-  and two organizational units (OUs).
+* Use an AWS CloudFormation stack to create two organizational units (OUs) under
+  the root of an existing organization.
 * Turn on AWS Resource Access Manager (RAM) sharing with the organization.
 * Delete the stack when the scenario is done.
 """
@@ -94,35 +94,23 @@ class OrganizationSetup:
             raise
 
     @staticmethod
-    def _build_template(existing_root_id: Optional[str]) -> Dict[str, Any]:
+    def _build_template(root_id: str) -> Dict[str, Any]:
         """
-        Builds the CloudFormation template.
+        Builds the CloudFormation template, which creates two OUs under the
+        specified root of an existing organization.
 
-        When existing_root_id is None the template creates an organization and two
-        OUs under its root. Otherwise it creates only the two OUs under the
-        specified root of the existing organization.
-
-        :param existing_root_id: The root ID of an existing organization, or None.
+        :param root_id: The ID of the root of the organization.
         :return: The template as a dictionary.
         """
         suffix = uuid.uuid4().hex[:8]
         resources: Dict[str, Any] = dict()
-        if existing_root_id is None:
-            resources["Organization"] = {
-                "Type": "AWS::Organizations::Organization",
-                "Properties": {"FeatureSet": "ALL"},
-            }
-            parent_id: Any = {"Fn::GetAtt": ["Organization", "RootId"]}
-        else:
-            parent_id = existing_root_id
-
         for logical_id, name in (
             ("PrimaryOu", f"SsmSharingPrimary-{suffix}"),
             ("SecondaryOu", f"SsmSharingSecondary-{suffix}"),
         ):
             resources[logical_id] = {
                 "Type": "AWS::Organizations::OrganizationalUnit",
-                "Properties": {"Name": name, "ParentId": parent_id},
+                "Properties": {"Name": name, "ParentId": root_id},
             }
 
         return {
@@ -135,20 +123,17 @@ class OrganizationSetup:
             },
         }
 
-    def deploy_stack(
-        self, stack_name: str, existing_root_id: Optional[str] = None
-    ) -> Dict[str, str]:
+    def deploy_stack(self, stack_name: str, root_id: str) -> Dict[str, str]:
         """
-        Creates a stack and waits for it to finish.
+        Creates a stack that holds two OUs, and waits for it to finish.
 
         :param stack_name: The name of the stack.
-        :param existing_root_id: The root ID of an existing organization. If None,
-                                 the stack also creates the organization.
+        :param root_id: The ID of the root of the organization to create the OUs in.
         :return: The stack outputs, keyed by output name.
         :raise ClientError: If the stack can't be created.
         :raise WaiterError: If the stack doesn't reach CREATE_COMPLETE.
         """
-        template = self._build_template(existing_root_id)
+        template = self._build_template(root_id)
         try:
             self.cloudformation_client.create_stack(
                 StackName=stack_name, TemplateBody=json.dumps(template)
@@ -175,8 +160,8 @@ class OrganizationSetup:
 
     def delete_stack(self, stack_name: str) -> None:
         """
-        Deletes a stack and waits for it to finish. If the stack created the
-        organization, the organization is deleted with it.
+        Deletes a stack and waits for it to finish. This deletes the OUs that the
+        stack created.
 
         :param stack_name: The name of the stack.
         :raise ClientError: If the stack can't be deleted.

@@ -6,7 +6,8 @@ Purpose
 
 Shows how to use the AWS SDK for Python (Boto3) with AWS Systems Manager (SSM)
 and AWS Resource Access Manager (RAM) to share SSM documents with AWS Organizations
-and Organizational Units (OUs).
+and Organizational Units (OUs). The account must be part of an AWS Organization.
+If it isn't, the scenario explains how to create one and ends.
 
 This scenario demonstrates:
 1. Creating an SSM Automation document for sharing.
@@ -23,7 +24,7 @@ import logging
 import sys
 import time
 import uuid
-from typing import Optional
+from typing import Any, Dict, Optional
 
 import boto3
 from botocore.exceptions import ClientError, WaiterError
@@ -37,6 +38,12 @@ sys.path.append("../../../..")
 import demo_tools.question as q  # noqa
 
 logger = logging.getLogger(__name__)
+
+# Describes how to create an organization.
+CREATE_ORGANIZATION_URL = (
+    "https://docs.aws.amazon.com/organizations/latest/userguide/"
+    "orgs_manage_org_create.html"
+)
 
 # Sample SSM Automation document content in YAML format.
 SAMPLE_AUTOMATION_CONTENT = """---
@@ -98,7 +105,6 @@ class ShareSsmDocumentsScenario:
         self.direct_document_name = None
         self.account_id = None
         self.stack_name = None
-        self.created_organization = False
         self.principal_arn = None
         self.suggested_second_ou_arn = None
 
@@ -115,8 +121,14 @@ class ShareSsmDocumentsScenario:
             "using AWS Resource Access Manager (RAM).\n"
         )
 
+        # Nothing has been created yet, so if there is no organization the
+        # scenario can end here without a cleanup question.
+        organization = self._check_organization()
+        if organization is None:
+            return
+
         try:
-            self._setup_organization()
+            self._setup_organization(organization)
             self._setup()
             self._step1_share_via_ram()
             self._step2_verify_ram_share()
@@ -149,66 +161,70 @@ class ShareSsmDocumentsScenario:
             self.account_id = self.sts_client.get_caller_identity()["Account"]
         return self.account_id
 
-    def _setup_organization(self) -> None:
+    def _check_organization(self) -> Optional[Dict[str, Any]]:
         """
-        Makes sure an organization with OUs is available to share with. If the
-        account has no organization, creates one with a CloudFormation stack, but
-        only after the user agrees. If the account already manages an organization,
-        offers to create two OUs in it. In every other case the user is asked for
-        existing ARNs later in the scenario.
+        Looks up the organization that the account belongs to. The scenario shares
+        documents with an organization or OU, so it needs one. If the account has
+        none, this explains how to create one and asks the user to run the
+        scenario again. Nothing is created in that case.
+
+        :return: The organization, or None if the account isn't part of one.
+        """
+        organization = self.org_setup.get_organization()
+        if organization is None:
+            print("\n--- Organization Required ---\n")
+            print(
+                "This account is not part of an AWS Organization. Sharing a document\n"
+                "with an organization or OU requires one, so the scenario can't\n"
+                "continue.\n"
+                "\nTo create an organization, see:\n"
+                f"{CREATE_ORGANIZATION_URL}\n"
+                "\nWhen the organization exists, run this scenario again.\n"
+                "Nothing was created, so there is nothing to clean up."
+            )
+        return organization
+
+    def _setup_organization(self, organization: Dict[str, Any]) -> None:
+        """
+        Makes sure OUs are available to share with. In the organization's
+        management account, offers to create two OUs with a CloudFormation stack
+        and to turn on RAM sharing with the organization. In a member account, the
+        user is asked for existing OU ARNs later in the scenario.
+
+        :param organization: The organization that the account belongs to.
         """
         print("\n--- Setup: Organization Resources ---\n")
 
         account_id = self._get_account_id()
-        organization = self.org_setup.get_organization()
-
-        if organization is None:
+        # The organization ARN contains the ID of the management account.
+        management_account_id = organization["Arn"].split(":")[4]
+        if management_account_id != account_id:
             print(
-                "This account is not part of an AWS Organization, and sharing with\n"
-                "an organization or OU requires one. The scenario can create an\n"
-                "organization and two OUs with an AWS CloudFormation stack, and turn\n"
-                "on RAM sharing with the organization.\n"
-                "\nNote: this account becomes the organization's management account.\n"
-                "If you choose cleanup at the end, the stack and the organization are\n"
-                "deleted. If you skip cleanup, they remain until you delete the stack.\n"
+                f"This account belongs to organization {organization['Id']}, but\n"
+                "it is a member account. Only the management account can create\n"
+                "OUs or enable RAM sharing, so you will be asked for existing\n"
+                "OU ARNs instead.\n"
             )
-            create = q.ask("Create an organization and two OUs now? (y/n) ", q.is_yesno)
-            if not create:
-                print("Skipping. You will be asked for existing ARNs instead.")
-                return
-            existing_root_id = None
-        else:
-            # The organization ARN contains the ID of the management account.
-            management_account_id = organization["Arn"].split(":")[4]
-            if management_account_id != account_id:
-                print(
-                    f"This account belongs to organization {organization['Id']}, but\n"
-                    "it is a member account. Only the management account can create\n"
-                    "OUs or enable RAM sharing, so you will be asked for existing\n"
-                    "OU ARNs instead.\n"
-                )
-                return
-            print(
-                f"This account is the management account of organization "
-                f"{organization['Id']}.\n"
-                "\nThe scenario can create two OUs under the root of this organization\n"
-                "and turn on RAM sharing with the organization. RAM sharing applies to\n"
-                "the whole organization, so cleanup deletes the OUs but leaves it on.\n"
-            )
-            create = q.ask(
-                "Create two OUs and turn on RAM sharing with this organization? "
-                "(y/n) ",
-                q.is_yesno,
-            )
-            if not create:
-                print("Skipping. You will be asked for existing ARNs instead.")
-                return
-            existing_root_id = self.org_setup.get_root_id()
+            return
+        print(
+            f"This account is the management account of organization "
+            f"{organization['Id']}.\n"
+            "\nThe scenario can create two OUs under the root of this organization\n"
+            "and turn on RAM sharing with the organization. RAM sharing applies to\n"
+            "the whole organization, so cleanup deletes the OUs but leaves it on.\n"
+        )
+        create = q.ask(
+            "Create two OUs and turn on RAM sharing with this organization? " "(y/n) ",
+            q.is_yesno,
+        )
+        if not create:
+            print("Skipping. You will be asked for existing ARNs instead.")
+            return
+        root_id = self.org_setup.get_root_id()
 
         # Record the name first so cleanup can delete the stack even if it fails.
         self.stack_name = f"ssm-document-sharing-{uuid.uuid4().hex[:8]}"
-        self.created_organization = existing_root_id is None
-        outputs = self.org_setup.deploy_stack(self.stack_name, existing_root_id)
+        outputs = self.org_setup.deploy_stack(self.stack_name, root_id)
         self.principal_arn = outputs["PrimaryOuArn"]
         self.suggested_second_ou_arn = outputs["SecondaryOuArn"]
         print(f"Created OU: {self.principal_arn}")
@@ -327,10 +343,10 @@ class ShareSsmDocumentsScenario:
                 )
                 break
             except ClientError as err:
-                if (
-                    err.response["Error"]["Code"] != "UnknownResourceException"
-                    or attempt == max_attempts
-                ):
+                if err.response["Error"]["Code"] != "UnknownResourceException":
+                    raise
+                if attempt == max_attempts:
+                    self._explain_share_not_ready()
                     raise
                 print(
                     "RAM doesn't recognize the OU yet. This is normal for a few "
@@ -345,6 +361,27 @@ class ShareSsmDocumentsScenario:
         print(f"  ARN:    {self.resource_share_arn}")
         print(f"  Status: {share_status}")
         q.ask("\nPress Enter to continue...")
+
+    def _explain_share_not_ready(self) -> None:
+        """
+        Explains what to do when RAM still doesn't recognize the OU after every
+        retry. The question about cleanup follows this message.
+        """
+        if self.stack_name:
+            reason = (
+                "RAM hasn't finished setting up sharing with the organization, so\n"
+                "the share wasn't created. This can happen the first time RAM sharing\n"
+                "is turned on, and it can take longer than this scenario waits.\n"
+                "\nIt is safe to run the scenario again. When you choose to create the\n"
+                "OUs, setup turns RAM sharing on again."
+            )
+        else:
+            reason = (
+                "RAM doesn't recognize the OU, so the share wasn't created. Check\n"
+                "that the OU ARN is correct and that RAM sharing with the organization\n"
+                "is turned on in the management account. Then run the scenario again."
+            )
+        print(f"\n{reason}\nYou will be asked whether to clean up what was created.")
 
     def _step2_verify_ram_share(self) -> None:
         """
@@ -544,6 +581,37 @@ class ShareSsmDocumentsScenario:
 
         q.ask("\nPress Enter to continue...")
 
+    def delete_resource_share_when_ready(
+        self, resource_share_arn: str, timeout_seconds: int = 60
+    ) -> bool:
+        """
+        Deletes a resource share. A share can't be deleted while one of its
+        associations is still being updated, which fails with an
+        InvalidStateTransitionException. This waits and tries again until the
+        share is deleted or the timeout passes.
+
+        :param resource_share_arn: The ARN of the resource share to delete.
+        :param timeout_seconds: How long to keep trying, in seconds.
+        :return: True if the share was deleted.
+        :raise ClientError: If the deletion fails for any other reason, or if it
+                            still fails when the timeout passes.
+        """
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            try:
+                return self.ram_wrapper.delete_resource_share(resource_share_arn)
+            except ClientError as err:
+                if (
+                    err.response["Error"]["Code"] != "InvalidStateTransitionException"
+                    or time.monotonic() >= deadline
+                ):
+                    raise
+                print(
+                    "  The share is still being updated. Waiting 5 seconds and "
+                    "trying again..."
+                )
+                time.sleep(5)
+
     def _cleanup(self) -> None:
         """
         Cleans up all resources in the correct dependency order.
@@ -568,9 +636,7 @@ class ShareSsmDocumentsScenario:
         if self.resource_share_arn:
             print(f"\nDeleting RAM resource share '{self.resource_share_arn}'...")
             try:
-                success = self.ram_wrapper.delete_resource_share(
-                    self.resource_share_arn
-                )
+                success = self.delete_resource_share_when_ready(self.resource_share_arn)
                 print(f"  Deletion successful: {success}")
                 time.sleep(3)
             except ClientError as err:
@@ -608,15 +674,10 @@ class ShareSsmDocumentsScenario:
             except ClientError as err:
                 logger.error("Error deleting document: %s", err)
 
-        # 5. Delete the stack that created the organization resources (if any)
+        # 5. Delete the stack that created the OUs (if any)
         if self.stack_name:
-            contents = (
-                "the OUs and the organization"
-                if self.created_organization
-                else "the OUs"
-            )
             print(
-                f"\nDeleting stack '{self.stack_name}', which removes {contents}. "
+                f"\nDeleting stack '{self.stack_name}', which removes the OUs. "
                 "This can take a few minutes..."
             )
             try:

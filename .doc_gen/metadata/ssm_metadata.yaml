@@ -610,7 +610,7 @@ ssm_ShareDocuments_Scenario:
   synopsis: share documents with organizations and organizational units by using resource shares.
   category: Scenarios
   synopsis_list:
-    - Create an organization and two organizational units, if the account has none.
+    - Check that an organization exists, and create two organizational units to share with.
     - Create a document to share.
     - Share the document with an organization or organizational unit by using a resource share.
     - Verify the resource share.
@@ -624,7 +624,7 @@ ssm_ShareDocuments_Scenario:
         - sdk_version: 3
           github: python/example_code/ssm/scenarios/ssm_document_sharing
           excerpts:
-            - description: Run an interactive scenario at a command prompt.
+            - description: Run an interactive scenario at a command prompt. The account must be part of an organization.
               snippet_tags:
                 - python.example_code.ssm.ShareDocumentsScenario
             - description: Create a class that wraps document operations.

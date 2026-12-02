@@ -2,6 +2,8 @@
 
 This example demonstrates how to use the AWS SDK for Python (Boto3) with AWS Systems Manager (SSM) and AWS Resource Access Manager (RAM) to share SSM documents with AWS Organizations and Organizational Units (OUs).
 
+The account must be part of an AWS Organization. If it isn't, the scenario explains how to create one and ends without creating anything.
+
 ## Overview
 
 Previously, SSM document sharing was limited to individual AWS account IDs (up to 1,000) via `ModifyDocumentPermission`. With RAM integration, administrators can now share documents with an entire organization or specific OUs, greatly simplifying document distribution in multi-account environments.
@@ -10,11 +12,17 @@ Previously, SSM document sharing was limited to individual AWS account IDs (up t
 
 Before sharing, the scenario checks the account's organization status and asks before creating anything:
 
-- **No organization:** creates an organization and two OUs with an AWS CloudFormation stack, and turns on RAM sharing with the organization. The account becomes the management account. Deleting the stack at cleanup also deletes the organization.
+- **No organization:** the scenario explains that an organization is required, links to the AWS Organizations guide for creating one, and ends without creating anything or asking about cleanup. Create an organization, then run the scenario again.
 - **Management account of an organization:** creates two OUs under the root and turns on RAM sharing with the organization. Cleanup deletes the OUs but leaves RAM sharing with the organization turned on, because it is a setting for the whole organization.
 - **Member account:** creates nothing. You enter the ARNs of existing OUs instead.
 
 The scenario only deletes documents that it creates. If you enter the name of a document that already exists, it asks for a different name.
+
+## Timing
+
+RAM can take a few minutes to recognize new OUs. The first time RAM sharing is turned on for an organization, it can take longer. The scenario retries creating the share for about 6 minutes. If RAM still hasn't recognized the OU, the scenario says so and asks whether to clean up. It is safe to run the scenario again: setup turns RAM sharing on again, which has cleared the delay in testing.
+
+Cleanup also waits for the share. A share can't be deleted while one of its associations is still being updated, so cleanup retries for up to about a minute before it gives up.
 
 ## Scenario Steps
 
@@ -47,9 +55,10 @@ The scenario only deletes documents that it creates. If you enter the name of a 
 ## Prerequisites
 
 - Python 3.9 or later
-- An AWS account that is either not in an organization, or is the management
-  account of one. The scenario creates the OUs it needs and enables RAM sharing
-  with the organization. From a member account, you can still run it by entering
+- An AWS account that is part of an AWS Organization. The organization must
+  already exist. If the account has none, the scenario explains how to create
+  one and ends. In the management account, the scenario creates the OUs it needs
+  and turns on RAM sharing with the organization. In a member account, you enter
   the ARNs of existing OUs.
 - IAM permissions for SSM, RAM, AWS Organizations, and AWS CloudFormation
 
@@ -69,8 +78,8 @@ python scenario_share_ssm_documents.py
 ```
 
 The scenario is interactive and will prompt you for:
-- Whether to create the organization resources (OUs, and an organization if the
-  account has none)
+- Whether to create two OUs and turn on RAM sharing, in the management account
+  of an organization
 - A unique name for the SSM document (the scenario asks again if the name is already used)
 - A name for the RAM resource share
 - The ARN of a target organization or OU, if the scenario didn't create OUs
@@ -86,11 +95,15 @@ Run from this folder:
 python -m pytest test/test_scenario_share_ssm_documents.py -v -m integ
 ```
 
-The integration test runs the whole scenario against real AWS. It needs the
-management account of an existing organization, and is skipped in any other
+The first integration test runs the whole scenario against real AWS. It needs
+the management account of an existing organization, and is skipped in any other
 account. It creates two OUs, RAM shares, and SSM documents, and deletes them
 when it finishes. It takes several minutes, because RAM can take a few minutes
 to recognize newly created OUs.
+
+The second integration test runs only in an account with no organization. It
+checks that the scenario ends with instructions and creates nothing. It is
+skipped in any account that has an organization.
 
 **Note**: Integration tests create real AWS resources. Run in a test/dev account.
 
@@ -98,7 +111,7 @@ to recognize newly created OUs.
 
 ```
 ssm_document_sharing/
-|-- organization_setup.py                       # Creates the OUs (and organization, if needed) with CloudFormation
+|-- organization_setup.py                       # Creates the OUs with CloudFormation
 |-- ssm_wrapper.py                              # SSM document wrapper class
 |-- ram_wrapper.py                              # RAM resource share wrapper class
 |-- scenario_share_ssm_documents.py             # Main interactive scenario

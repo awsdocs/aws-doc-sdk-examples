@@ -10,10 +10,13 @@ prompts through the shared input_mocker fixture and asserting on the scenario's
 output. Follows the pattern used by the other Python scenario integration tests
 (see cloudwatch-logs/scenarios/syslog_ingestion/test).
 
-The test must run in the management account of an existing organization. It
-creates two OUs under the organization root with a CloudFormation stack, and
-deletes them when it finishes. It is skipped in any other account so that it
-never creates or deletes an organization.
+The first test must run in the management account of an existing organization.
+It creates two OUs under the organization root with a CloudFormation stack, and
+deletes them when it finishes. It is skipped in any other account.
+
+The second test runs only in an account that is not part of an organization. It
+checks that the scenario explains what to do and ends without creating anything
+or asking any questions. It is skipped in any account that has an organization.
 """
 
 import logging
@@ -98,7 +101,7 @@ def test_run_share_ssm_documents_scenario_integ(input_mocker, capsys):
         # ignores errors so that one failure doesn't stop the others.
         if scenario.resource_share_arn:
             try:
-                scenario.ram_wrapper.delete_resource_share(scenario.resource_share_arn)
+                scenario.delete_resource_share_when_ready(scenario.resource_share_arn)
             except ClientError:
                 pass
         for name in (scenario.direct_document_name, scenario.document_name):
@@ -121,3 +124,29 @@ def test_run_share_ssm_documents_scenario_integ(input_mocker, capsys):
     capt = capsys.readouterr()
     assert "Cleanup complete." in capt.out
     assert "Scenario complete!" in capt.out
+
+
+@pytest.mark.integ
+def test_run_share_ssm_documents_scenario_no_organization_integ(input_mocker, capsys):
+    org_setup = OrganizationSetup.from_client()
+    if org_setup.get_organization() is not None:
+        pytest.skip("This test must run in an account that has no organization.")
+
+    scenario = ShareSsmDocumentsScenario(
+        SsmDocumentWrapper.from_client(),
+        RamWrapper.from_client(),
+        boto3.client("sts"),
+        org_setup,
+    )
+
+    # The scenario must not ask any questions. The input_mocker raises an
+    # IndexError if it does.
+    input_mocker.mock_answers([])
+    scenario.run_scenario()
+
+    capt = capsys.readouterr()
+    assert "not part of an AWS Organization" in capt.out
+    assert "run this scenario again" in capt.out
+    assert "Scenario complete!" not in capt.out
+    assert scenario.stack_name is None
+    assert scenario.document_name is None
