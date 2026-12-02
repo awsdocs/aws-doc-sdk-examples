@@ -1,0 +1,56 @@
+aws_Hello:
+  title: Hello &AWSConnect;
+  title_abbrev: Hello &AWSConnect;
+  synopsis: get started using &AWSConnect;.
+  category: Hello
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/aws/acs_describe_contact_api_contact_lens_section_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.Hello
+  services:
+    aws: {ListInstances}
+aws_DescribeContact:
+  title: Describe a contact using &AWSConnect;
+  title_abbrev: Describe a contact
+  synopsis: describe an &AWSConnect; contact and retrieve Contact Lens analytics configuration.
+  category: Actions
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/aws/acs_describe_contact_api_contact_lens_section_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.DescribeContact
+  services:
+    aws: {DescribeContact}
+aws_Scenario_DescribeContactContactLens:
+  title: Retrieve Contact Lens analytics configuration using &AWSConnect;
+  title_abbrev: Retrieve Contact Lens analytics configuration
+  synopsis: retrieve and inspect the Contact Lens conversational analytics configuration from the DescribeContact API response.
+  category: Basics
+  synopsis_list:
+    - List Amazon Connect instances and select one.
+    - Call DescribeContact to retrieve contact details with Contact Lens configuration.
+    - Extract and inspect the analytics configuration including language, redaction, sentiment, summary, and channel settings.
+    - Display a summary of the full analytics configuration.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/aws/acs_describe_contact_api_contact_lens_section_scenario
+          excerpts:
+            - description: Run the DescribeContact Contact Lens scenario.
+              snippet_tags:
+                - python.example_code.connect.Scenario_DescribeContactContactLens
+            - description: Create a class that wraps Amazon Connect operations.
+              snippet_tags:
+                - python.example_code.connect.ConnectWrapper.decl
+  services:
+    aws: {DescribeContact, ListInstances}
