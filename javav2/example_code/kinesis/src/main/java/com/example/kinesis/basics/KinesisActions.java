@@ -27,6 +27,7 @@ import software.amazon.awssdk.services.kinesis.model.DescribeStreamRequest;
 import software.amazon.awssdk.services.kinesis.model.DescribeStreamResponse;
 import software.amazon.awssdk.services.kinesis.model.DescribeStreamSummaryRequest;
 import software.amazon.awssdk.services.kinesis.model.DescribeStreamSummaryResponse;
+import software.amazon.awssdk.services.kinesis.model.ExpiredIteratorException;
 import software.amazon.awssdk.services.kinesis.model.GetRecordsRequest;
 import software.amazon.awssdk.services.kinesis.model.GetRecordsResponse;
 import software.amazon.awssdk.services.kinesis.model.GetShardIteratorRequest;
@@ -36,6 +37,7 @@ import software.amazon.awssdk.services.kinesis.model.LimitExceededException;
 import software.amazon.awssdk.services.kinesis.model.ListShardsRequest;
 import software.amazon.awssdk.services.kinesis.model.ListStreamsRequest;
 import software.amazon.awssdk.services.kinesis.model.ListTagsForStreamRequest;
+import software.amazon.awssdk.services.kinesis.model.ProvisionedThroughputExceededException;
 import software.amazon.awssdk.services.kinesis.model.PutRecordsRequest;
 import software.amazon.awssdk.services.kinesis.model.PutRecordsRequestEntry;
 import software.amazon.awssdk.services.kinesis.model.PutRecordsResponse;
@@ -73,8 +75,9 @@ import java.util.function.Function;
  * service exception is kept as the cause.
  * </p>
  * <p>
- * All instances share one client. Call {@link #close()} when you are done so
- * that the client releases its HTTP connections and threads.
+ * Each instance owns its own client. Call {@link #close()} (or use
+ * try-with-resources) when you are done so that the client releases its HTTP
+ * connections and threads.
  * </p>
  */
 public class KinesisActions implements AutoCloseable {
@@ -83,14 +86,14 @@ public class KinesisActions implements AutoCloseable {
     private static final int LIST_SHARDS_MAX_ATTEMPTS = 16;
     private static final Duration LIST_SHARDS_RETRY_DELAY = Duration.ofSeconds(2);
 
-    private static KinesisAsyncClient kinesisAsyncClient;
+    private KinesisAsyncClient kinesisAsyncClient;
 
     /**
-     * Retrieves an asynchronous Kinesis client, creating it on first use.
+     * Retrieves this instance's asynchronous Kinesis client, creating it on first use.
      *
-     * @return the shared {@link KinesisAsyncClient}
+     * @return the {@link KinesisAsyncClient}
      */
-    private static synchronized KinesisAsyncClient getAsyncClient() {
+    private synchronized KinesisAsyncClient getAsyncClient() {
         if (kinesisAsyncClient == null) {
             SdkAsyncHttpClient httpClient = NettyNioAsyncHttpClient.builder()
                 .maxConcurrency(100)
@@ -114,15 +117,13 @@ public class KinesisActions implements AutoCloseable {
     }
 
     /**
-     * Closes the shared Kinesis client. A later call creates a new client.
+     * Closes this instance's Kinesis client. A later call creates a new client.
      */
     @Override
-    public void close() {
-        synchronized (KinesisActions.class) {
-            if (kinesisAsyncClient != null) {
-                kinesisAsyncClient.close();
-                kinesisAsyncClient = null;
-            }
+    public synchronized void close() {
+        if (kinesisAsyncClient != null) {
+            kinesisAsyncClient.close();
+            kinesisAsyncClient = null;
         }
     }
 
@@ -145,6 +146,11 @@ public class KinesisActions implements AutoCloseable {
                 if (cause instanceof ResourceInUseException) {
                     throw new CompletionException(
                         "Stream '" + streamName + "' already exists or is being created.", cause);
+                }
+                if (cause instanceof LimitExceededException) {
+                    throw new CompletionException(
+                        "The shard or stream limit for this account was reached. "
+                            + "Delete unused streams or request a limit increase.", cause);
                 }
                 throw new CompletionException("Failed to create stream: " + cause.getMessage(), cause);
             });
@@ -298,6 +304,10 @@ public class KinesisActions implements AutoCloseable {
     // snippet-start:[kinesis.java2.put_records.main]
     /**
      * Writes a batch of records to a stream in a single call.
+     * <p>
+     * A response can complete normally even when some records failed. Check
+     * {@link PutRecordsResponse#failedRecordCount()} and resend the failed records.
+     * </p>
      *
      * @param streamName the name of the stream
      * @param records    the records to write
@@ -317,6 +327,11 @@ public class KinesisActions implements AutoCloseable {
                     throw new CompletionException(
                         "A parameter is invalid. Each record must be 1 MiB or less, "
                             + "and each request 5 MiB or less.", cause);
+                }
+                if (cause instanceof ProvisionedThroughputExceededException) {
+                    throw new CompletionException(
+                        "The write rate exceeds the stream's shard capacity. "
+                            + "Back off and retry, or add shards.", cause);
                 }
                 throw new CompletionException("Failed to put records: " + cause.getMessage(), cause);
             });
@@ -369,6 +384,15 @@ public class KinesisActions implements AutoCloseable {
         return getAsyncClient().getRecords(request)
             .exceptionally(exception -> {
                 Throwable cause = unwrap(exception);
+                if (cause instanceof ExpiredIteratorException) {
+                    throw new CompletionException(
+                        "The shard iterator expired (iterators last 5 minutes). "
+                            + "Get a new shard iterator and read again.", cause);
+                }
+                if (cause instanceof ProvisionedThroughputExceededException) {
+                    throw new CompletionException(
+                        "The read rate exceeds the shard's capacity. Back off and retry.", cause);
+                }
                 throw new CompletionException("Failed to get records: " + cause.getMessage(), cause);
             });
     }
@@ -508,6 +532,10 @@ public class KinesisActions implements AutoCloseable {
         return getAsyncClient().describeStreamConsumer(request)
             .exceptionally(exception -> {
                 Throwable cause = unwrap(exception);
+                if (cause instanceof ResourceNotFoundException) {
+                    throw new CompletionException(
+                        "The consumer was not found. Check the consumer ARN.", cause);
+                }
                 throw new CompletionException("Failed to describe consumer: " + cause.getMessage(), cause);
             })
             .thenApply(DescribeStreamConsumerResponse::consumerDescription);
@@ -555,6 +583,11 @@ public class KinesisActions implements AutoCloseable {
                 if (cause instanceof ResourceNotFoundException) {
                     throw new CompletionException(
                         "Stream '" + streamName + "' was not found. It may already be deleted.", cause);
+                }
+                if (cause instanceof ResourceInUseException) {
+                    throw new CompletionException(
+                        "Stream '" + streamName + "' is still being created or updated. "
+                            + "Wait until it is ACTIVE and then delete it.", cause);
                 }
                 throw new CompletionException("Failed to delete stream: " + cause.getMessage(), cause);
             });
