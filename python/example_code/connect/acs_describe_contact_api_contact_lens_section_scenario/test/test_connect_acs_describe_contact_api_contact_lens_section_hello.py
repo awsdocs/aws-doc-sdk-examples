@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Unit tests for the Hello Amazon Connect program (aws_hello.py).
+Unit tests for the Hello Amazon Connect program (connect_hello.py).
 Every AWS call is stubbed; no real AWS credentials are needed.
 """
 
@@ -61,9 +61,9 @@ class TestHelloConnectSuccess:
         )
         stubber.activate()
 
-        with patch("aws_hello.boto3") as mock_boto3:
+        with patch("connect_hello.boto3") as mock_boto3:
             mock_boto3.client.return_value = client
-            from aws_hello import hello_connect
+            from connect_hello import hello_connect
 
             hello_connect()
 
@@ -87,9 +87,9 @@ class TestHelloConnectSuccess:
         )
         stubber.activate()
 
-        with patch("aws_hello.boto3") as mock_boto3:
+        with patch("connect_hello.boto3") as mock_boto3:
             mock_boto3.client.return_value = client
-            from aws_hello import hello_connect
+            from connect_hello import hello_connect
 
             hello_connect()
 
@@ -112,9 +112,9 @@ class TestHelloConnectError:
         )
         stubber.activate()
 
-        with patch("aws_hello.boto3") as mock_boto3:
+        with patch("connect_hello.boto3") as mock_boto3:
             mock_boto3.client.return_value = client
-            from aws_hello import hello_connect
+            from connect_hello import hello_connect
 
             with pytest.raises(Exception) as exc_info:
                 hello_connect()
