@@ -17,7 +17,7 @@ import boto3
 import pytest
 from botocore.stub import Stubber
 
-from aws_connect_wrapper import ConnectWrapper
+from connect_wrapper import ConnectWrapper
 
 # ---------------------------------------------------------------------------
 # Constraint-valid fixture constants
