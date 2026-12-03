@@ -1538,31 +1538,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aws-sdk-snowball"
-version = "1.114.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "655d310b54d7861abd865e04b930b4b9bc3bff8828ea50222b7b77ed4d0e7894"
-dependencies = [
- "arc-swap",
- "aws-credential-types",
- "aws-runtime",
- "aws-smithy-async 1.3.0",
- "aws-smithy-cbor",
- "aws-smithy-http 0.64.1",
- "aws-smithy-json 0.63.1",
- "aws-smithy-observability",
- "aws-smithy-runtime",
- "aws-smithy-runtime-api",
- "aws-smithy-schema",
- "aws-smithy-types 1.8.1",
- "aws-types 1.6.0",
- "fastrand 2.5.0",
- "http 1.5.0",
- "regex-lite",
- "tracing",
-]
-
-[[package]]
 name = "aws-sdk-sns"
 version = "1.116.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5797,17 +5772,6 @@ name = "smallvec"
 version = "1.16.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
-
-[[package]]
-name = "snowball-code-examples"
-version = "0.1.0"
-dependencies = [
- "aws-config",
- "aws-sdk-snowball",
- "clap 4.6.7",
- "tokio",
- "tracing-subscriber",
-]
 
 [[package]]
 name = "sns-code-examples"

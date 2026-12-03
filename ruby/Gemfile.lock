@@ -1454,7 +1454,7 @@ GEM
     prism (2.1.0-x64-mingw-ucrt)
     prism (2.1.0-x86_64-linux-gnu)
     racc (1.8.1)
-    rack (3.1.23)
+    rack (3.1.24)
     rack-protection (4.2.0)
       base64 (>= 0.1.0)
       logger (>= 1.6.0)
