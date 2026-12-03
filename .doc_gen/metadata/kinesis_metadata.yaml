@@ -574,10 +574,10 @@ kinesis_Scenario_GettingStarted:
           github: javav2/example_code/kinesis
           sdkguide:
           excerpts:
-            - description: Run a scenario that demonstrates Kinesis Data Streams basics.
+            - description: Run a scenario that demonstrates &AK; basics.
               snippet_tags:
                 - kinesis.java2.scenario.main
-            - description: A wrapper class for Kinesis SDK methods.
+            - description: A wrapper class for &AK; SDK methods.
               snippet_tags:
                 - kinesis.java2.actions.main
   services:

@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.core.waiters.WaiterResponse;
-import software.amazon.awssdk.http.async.SdkAsyncHttpClient;
+import software.amazon.awssdk.http.Protocol;
 import software.amazon.awssdk.http.nio.netty.NettyNioAsyncHttpClient;
 import software.amazon.awssdk.services.kinesis.KinesisAsyncClient;
 import software.amazon.awssdk.services.kinesis.model.AddTagsToStreamRequest;
@@ -84,9 +84,29 @@ public class KinesisActions implements AutoCloseable {
 
     private static final Logger logger = LoggerFactory.getLogger(KinesisActions.class);
     private static final int LIST_SHARDS_MAX_ATTEMPTS = 16;
-    private static final Duration LIST_SHARDS_RETRY_DELAY = Duration.ofSeconds(2);
+    private static final Duration DEFAULT_LIST_SHARDS_RETRY_DELAY = Duration.ofSeconds(2);
 
+    private final Duration listShardsRetryDelay;
     private KinesisAsyncClient kinesisAsyncClient;
+
+    /**
+     * Creates a wrapper that builds its own Kinesis client on first use.
+     */
+    public KinesisActions() {
+        this(null, DEFAULT_LIST_SHARDS_RETRY_DELAY);
+    }
+
+    /**
+     * Creates a wrapper around an existing client and a custom ListShards retry
+     * delay. Use this constructor in tests to supply a fake client.
+     *
+     * @param client               the client to use, or null to build one on first use
+     * @param listShardsRetryDelay the pause between ListShards retries
+     */
+    public KinesisActions(KinesisAsyncClient client, Duration listShardsRetryDelay) {
+        this.kinesisAsyncClient = client;
+        this.listShardsRetryDelay = listShardsRetryDelay;
+    }
 
     /**
      * Retrieves this instance's asynchronous Kinesis client, creating it on first use.
@@ -95,12 +115,14 @@ public class KinesisActions implements AutoCloseable {
      */
     private synchronized KinesisAsyncClient getAsyncClient() {
         if (kinesisAsyncClient == null) {
-            SdkAsyncHttpClient httpClient = NettyNioAsyncHttpClient.builder()
+            // Pass the builder, not a built client, so closing the Kinesis client
+            // also closes the HTTP client and releases its Netty threads.
+            NettyNioAsyncHttpClient.Builder httpClientBuilder = NettyNioAsyncHttpClient.builder()
+                .protocol(Protocol.HTTP1_1)
                 .maxConcurrency(100)
                 .connectionTimeout(Duration.ofSeconds(60))
                 .readTimeout(Duration.ofSeconds(60))
-                .writeTimeout(Duration.ofSeconds(60))
-                .build();
+                .writeTimeout(Duration.ofSeconds(60));
 
             ClientOverrideConfiguration overrideConfig = ClientOverrideConfiguration.builder()
                 .apiCallTimeout(Duration.ofMinutes(2))
@@ -109,7 +131,7 @@ public class KinesisActions implements AutoCloseable {
                 .build();
 
             kinesisAsyncClient = KinesisAsyncClient.builder()
-                .httpClient(httpClient)
+                .httpClientBuilder(httpClientBuilder)
                 .overrideConfiguration(overrideConfig)
                 .build();
         }
@@ -239,7 +261,7 @@ public class KinesisActions implements AutoCloseable {
      * ListShards is eventually consistent, so for a short time it can fail with
      * {@link ResourceInUseException} (the stream is still CREATING) or
      * {@link ResourceNotFoundException}. This method retries on those errors
-     * every 2 seconds, for up to 30 seconds.
+     * every 2 seconds by default, for up to 16 attempts.
      * </p>
      *
      * @param streamName the name of the stream
@@ -274,7 +296,7 @@ public class KinesisActions implements AutoCloseable {
                     logger.info("Stream '{}' is not ready for ListShards yet. Retrying...", streamName);
                     // Wait without blocking a thread, then list the shards again from the first page.
                     Executor delay = CompletableFuture.delayedExecutor(
-                        LIST_SHARDS_RETRY_DELAY.toMillis(), TimeUnit.MILLISECONDS);
+                        listShardsRetryDelay.toMillis(), TimeUnit.MILLISECONDS);
                     return CompletableFuture.runAsync(() -> { }, delay)
                         .thenCompose(ignored -> listShardsWithRetry(streamName, attempt + 1));
                 }

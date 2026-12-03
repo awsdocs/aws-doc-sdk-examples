@@ -46,7 +46,9 @@ public class KinesisScenario {
         try (KinesisActions actions = new KinesisActions()) {
             runScenario(actions);
         } catch (RuntimeException e) {
+            // Log the failure, then rethrow so the process exits with a nonzero status.
             logger.error("The Kinesis scenario failed: {}", e.getMessage());
+            throw e;
         }
     }
 
@@ -59,6 +61,7 @@ public class KinesisScenario {
         String streamName = "sdk-example-stream-" + UUID.randomUUID().toString().substring(0, 8);
         boolean streamCreated = false;
         String consumerArn = null;
+        RuntimeException failure = null;
 
         logger.info(DASHES);
         logger.info("Welcome to the Amazon Kinesis Data Streams Scenario.");
@@ -83,7 +86,8 @@ public class KinesisScenario {
             boolean found = false;
             for (StreamSummary stream : streams) {
                 logger.info("  Stream: {} (Status: {}, Mode: {})", stream.streamName(),
-                    stream.streamStatus(), stream.streamModeDetails().streamMode());
+                    stream.streamStatus(),
+                    stream.streamModeDetails() == null ? "UNKNOWN" : stream.streamModeDetails().streamMode());
                 found = found || streamName.equals(stream.streamName());
             }
             logger.info("Found {} stream(s). Our scenario stream is {}.", streams.size(),
@@ -100,7 +104,8 @@ public class KinesisScenario {
             logger.info("  Retention Period: {} hours", summary.retentionPeriodHours());
             logger.info("  Open Shard Count: {}", summary.openShardCount());
             logger.info("  Encryption: {}", summary.encryptionType());
-            logger.info("  Stream Mode: {}", summary.streamModeDetails().streamMode());
+            logger.info("  Stream Mode: {}",
+                summary.streamModeDetails() == null ? "UNKNOWN" : summary.streamModeDetails().streamMode());
             logger.info(DASHES);
 
             // Step 3: List the shards and save the first shard ID.
@@ -138,8 +143,9 @@ public class KinesisScenario {
                         result.errorMessage());
                 }
             }
+            int recordsWritten = results.size() - putResponse.failedRecordCount();
             logger.info("Successfully put {} record(s) with {} failures.",
-                results.size() - putResponse.failedRecordCount(), putResponse.failedRecordCount());
+                recordsWritten, putResponse.failedRecordCount());
             logger.info(DASHES);
 
             // Step 5: Get a shard iterator and read the records back.
@@ -148,11 +154,11 @@ public class KinesisScenario {
                 ShardIteratorType.TRIM_HORIZON).join();
             logger.info("  Obtained shard iterator for {}.", shardId);
             logger.info("  Reading records from the stream...");
-            int recordsRead = readRecords(actions, shardIterator, entries.size());
-            if (recordsRead < entries.size()) {
+            int recordsRead = readRecords(actions, shardIterator, recordsWritten);
+            if (recordsRead < recordsWritten) {
                 logger.info("Read {} of {} record(s). Fewer records than written were returned "
                     + "because new records can take a few seconds to become readable.",
-                    recordsRead, entries.size());
+                    recordsRead, recordsWritten);
             } else {
                 logger.info("Read {} record(s) from the stream.", recordsRead);
             }
@@ -210,9 +216,23 @@ public class KinesisScenario {
 
         } catch (RuntimeException e) {
             logger.error("The scenario encountered an error: {}", e.getMessage());
-            throw e;
-        } finally {
-            cleanUp(actions, streamName, streamCreated, consumerArn);
+            failure = e;
+        }
+
+        List<String> leftovers = cleanUp(actions, streamName, streamCreated, consumerArn);
+        if (!leftovers.isEmpty()) {
+            String message = "Cleanup was incomplete. Check for and delete these resources: "
+                + String.join(", ", leftovers);
+            logger.error(message);
+            if (failure != null) {
+                // Keep the original scenario error as the main failure.
+                failure.addSuppressed(new IllegalStateException(message));
+            } else {
+                failure = new IllegalStateException(message);
+            }
+        }
+        if (failure != null) {
+            throw failure;
         }
 
         logger.info("Amazon Kinesis Data Streams scenario complete!");
@@ -261,11 +281,14 @@ public class KinesisScenario {
     /**
      * Deletes the resources that the scenario created. Each step has its own
      * try/catch so that a failure does not hide the original error.
+     *
+     * @return descriptions of the resources that could not be deleted, or an empty list
      */
-    private static void cleanUp(KinesisActions actions, String streamName, boolean streamCreated,
+    private static List<String> cleanUp(KinesisActions actions, String streamName, boolean streamCreated,
                                 String consumerArn) {
         logger.info(DASHES);
         logger.info("Cleaning up resources...");
+        List<String> leftovers = new ArrayList<>();
         if (consumerArn != null) {
             logger.info("Ensuring consumer is deregistered...");
             try {
@@ -276,6 +299,7 @@ public class KinesisScenario {
                     logger.info("  Consumer already deregistered.");
                 } else {
                     logger.warn("  Failed to deregister consumer: {}", e.getMessage());
+                    leftovers.add("consumer " + consumerArn);
                 }
             }
         }
@@ -288,9 +312,11 @@ public class KinesisScenario {
                 logger.info("Stream deleted successfully.");
             } catch (CompletionException e) {
                 logger.warn("Failed to delete stream {}: {}", streamName, e.getMessage());
+                leftovers.add("stream " + streamName);
             }
         }
         logger.info(DASHES);
+        return leftovers;
     }
 
     /**

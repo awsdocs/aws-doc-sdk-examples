@@ -45,20 +45,20 @@ Code examples that show you how to perform the essential operations within a ser
 
 Code excerpts that show you how to call individual service functions.
 
-- [AddTagsToStream](src/main/java/com/example/kinesis/basics/KinesisActions.java#L376)
+- [AddTagsToStream](src/main/java/com/example/kinesis/basics/KinesisActions.java#L422)
 - [CreateStream](src/main/java/com/example/kinesis/CreateDataStream.java#L6)
 - [DeleteStream](src/main/java/com/example/kinesis/DeleteDataStream.java#L6)
-- [DeregisterStreamConsumer](src/main/java/com/example/kinesis/basics/KinesisActions.java#L516)
-- [DescribeStreamSummary](src/main/java/com/example/kinesis/basics/KinesisActions.java#L202)
+- [DeregisterStreamConsumer](src/main/java/com/example/kinesis/basics/KinesisActions.java#L566)
+- [DescribeStreamSummary](src/main/java/com/example/kinesis/basics/KinesisActions.java#L230)
 - [GetRecords](src/main/java/com/example/kinesis/GetRecords.java#L6)
-- [GetShardIterator](src/main/java/com/example/kinesis/basics/KinesisActions.java#L326)
-- [ListShards](src/main/java/com/example/kinesis/basics/KinesisActions.java#L227)
-- [ListStreams](src/main/java/com/example/kinesis/basics/KinesisActions.java#L172)
-- [ListTagsForStream](src/main/java/com/example/kinesis/basics/KinesisActions.java#L403)
+- [GetShardIterator](src/main/java/com/example/kinesis/basics/KinesisActions.java#L363)
+- [ListShards](src/main/java/com/example/kinesis/basics/KinesisActions.java#L255)
+- [ListStreams](src/main/java/com/example/kinesis/basics/KinesisActions.java#L200)
+- [ListTagsForStream](src/main/java/com/example/kinesis/basics/KinesisActions.java#L449)
 - [PutRecord](src/main/java/com/example/kinesis/StockTradesWriter.java#L6)
-- [PutRecords](src/main/java/com/example/kinesis/basics/KinesisActions.java#L298)
-- [RegisterStreamConsumer](src/main/java/com/example/kinesis/basics/KinesisActions.java#L469)
-- [RemoveTagsFromStream](src/main/java/com/example/kinesis/basics/KinesisActions.java#L442)
+- [PutRecords](src/main/java/com/example/kinesis/basics/KinesisActions.java#L326)
+- [RegisterStreamConsumer](src/main/java/com/example/kinesis/basics/KinesisActions.java#L515)
+- [RemoveTagsFromStream](src/main/java/com/example/kinesis/basics/KinesisActions.java#L488)
 
 
 <!--custom.examples.start-->
