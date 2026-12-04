@@ -237,7 +237,7 @@ class KinesisScenarioTest {
     }
 
     @Test
-    void streamAlreadyGoneIsNotReportedAsLeftover() {
+    void missingStreamIsNotReportedAsLeftover() {
         StubActions actions = new StubActions();
         actions.deleteStreamError = ResourceNotFoundException.builder().message("not found").build();
         assertDoesNotThrow(() -> KinesisScenario.runScenario(actions));
