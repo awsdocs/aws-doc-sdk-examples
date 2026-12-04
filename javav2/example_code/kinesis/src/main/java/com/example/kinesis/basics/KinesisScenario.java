@@ -146,6 +146,12 @@ public class KinesisScenario {
             int recordsWritten = results.size() - putResponse.failedRecordCount();
             logger.info("Successfully put {} record(s) with {} failures.",
                 recordsWritten, putResponse.failedRecordCount());
+            if (recordsWritten == 0) {
+                // Nothing was accepted, so there is nothing to read back. Fail the
+                // scenario; the cleanup below still runs.
+                throw new IllegalStateException("Kinesis rejected all " + results.size()
+                    + " records in the PutRecords batch.");
+            }
             logger.info(DASHES);
 
             // Step 5: Get a shard iterator and read the records back.
@@ -219,16 +225,20 @@ public class KinesisScenario {
             failure = e;
         }
 
-        List<String> leftovers = cleanUp(actions, streamName, streamCreated, consumerArn);
+        List<RuntimeException> cleanupErrors = new ArrayList<>();
+        List<String> leftovers = cleanUp(actions, streamName, streamCreated, consumerArn, cleanupErrors);
         if (!leftovers.isEmpty()) {
             String message = "Cleanup was incomplete. Check for and delete these resources: "
                 + String.join(", ", leftovers);
             logger.error(message);
-            if (failure != null) {
-                // Keep the original scenario error as the main failure.
-                failure.addSuppressed(new IllegalStateException(message));
+            cleanupErrors.add(new IllegalStateException(message));
+        }
+        for (RuntimeException cleanupError : cleanupErrors) {
+            if (failure == null) {
+                failure = cleanupError;
             } else {
-                failure = new IllegalStateException(message);
+                // Keep the original scenario error as the main failure.
+                failure.addSuppressed(cleanupError);
             }
         }
         if (failure != null) {
@@ -281,14 +291,19 @@ public class KinesisScenario {
     /**
      * Deletes the resources that the scenario created. Each step has its own
      * try/catch so that a failure does not hide the original error.
+     * A resource that no longer exists counts as deleted. A consumer that could not be
+     * deregistered is not listed once its parent stream is confirmed deleted, but its
+     * error is still added to {@code errors} so the caller sees it.
      *
-     * @return descriptions of the resources that could not be deleted, or an empty list
+     * @param errors receives the errors raised by cleanup steps
+     * @return descriptions of the resources that may still need manual deletion
      */
     private static List<String> cleanUp(KinesisActions actions, String streamName, boolean streamCreated,
-                                String consumerArn) {
+                                String consumerArn, List<RuntimeException> errors) {
         logger.info(DASHES);
         logger.info("Cleaning up resources...");
         List<String> leftovers = new ArrayList<>();
+        String consumerLeftover = null;
         if (consumerArn != null) {
             logger.info("Ensuring consumer is deregistered...");
             try {
@@ -299,10 +314,12 @@ public class KinesisScenario {
                     logger.info("  Consumer already deregistered.");
                 } else {
                     logger.warn("  Failed to deregister consumer: {}", e.getMessage());
-                    leftovers.add("consumer " + consumerArn);
+                    consumerLeftover = "consumer " + consumerArn;
+                    errors.add(e);
                 }
             }
         }
+        boolean streamGone = !streamCreated;
         if (streamCreated) {
             try {
                 logger.info("Deleting stream: {}", streamName);
@@ -310,10 +327,21 @@ public class KinesisScenario {
                 logger.info("Waiting for stream deletion to complete...");
                 actions.waitForStreamDeletedAsync(streamName).join();
                 logger.info("Stream deleted successfully.");
+                streamGone = true;
             } catch (CompletionException e) {
-                logger.warn("Failed to delete stream {}: {}", streamName, e.getMessage());
-                leftovers.add("stream " + streamName);
+                if (e.getCause() instanceof ResourceNotFoundException) {
+                    logger.info("Stream {} was already deleted.", streamName);
+                    streamGone = true;
+                } else {
+                    logger.warn("Failed to delete stream {}: {}", streamName, e.getMessage());
+                    leftovers.add("stream " + streamName);
+                    errors.add(e);
+                }
             }
+        }
+        // Deleting a stream also removes its consumers.
+        if (consumerLeftover != null && !(streamCreated && streamGone)) {
+            leftovers.add(0, consumerLeftover);
         }
         logger.info(DASHES);
         return leftovers;
