@@ -18,9 +18,7 @@ import json
 import logging
 import os
 import sys
-import time
 
-import boto3
 from botocore.exceptions import ClientError
 
 from logs_wrapper import CloudWatchLogsWrapper
@@ -274,8 +272,10 @@ class AccountRetentionScenario:
                 policy_name=POLICY_NAME,
                 policy_type="RETENTION_POLICY",
             )
-        except ClientError:
-            pass  # Already deleted or never created.
+        except ClientError as error:
+            if error.response["Error"]["Code"] != "ResourceNotFoundException":
+                # Log and continue so the log groups are still deleted.
+                logger.warning("Could not delete account policy: %s", error)
 
         # Delete both log groups.
         for lg_name in [STANDARD_LOG_GROUP, ESSENTIALS_LOG_GROUP]:

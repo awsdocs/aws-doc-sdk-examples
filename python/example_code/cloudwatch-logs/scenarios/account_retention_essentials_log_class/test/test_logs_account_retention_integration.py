@@ -18,17 +18,10 @@ from logs_scenario import AccountRetentionScenario
 def test_account_retention_scenario_integration():
     """
     Runs the full account-level retention scenario against real AWS resources.
-    User input is mocked (Enter key presses) and cleanup runs in a finally block.
+    User input is mocked (Enter key presses). The scenario cleans up after itself.
     """
     wrapper = CloudWatchLogsWrapper.from_client()
     scenario = AccountRetentionScenario(wrapper)
 
-    try:
-        with patch("builtins.input", return_value=""):
-            scenario.run_scenario()
-    finally:
-        # Ensure cleanup runs even if the scenario fails
-        try:
-            scenario._cleanup()
-        except Exception:
-            pass
+    with patch("builtins.input", return_value=""):
+        scenario.run_scenario()

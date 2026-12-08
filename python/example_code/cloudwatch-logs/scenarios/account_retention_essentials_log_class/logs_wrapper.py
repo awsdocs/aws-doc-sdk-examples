@@ -6,12 +6,12 @@ Purpose: Wrapper class for Amazon CloudWatch Logs operations demonstrating
 account-level retention policies and the Essentials log class.
 """
 
-import json
 import logging
 import time
 from typing import Any, Optional
 
 import boto3
+from botocore.client import BaseClient
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 class CloudWatchLogsWrapper:
     """Encapsulates Amazon CloudWatch Logs operations."""
 
-    def __init__(self, client: boto3.client) -> None:
+    def __init__(self, client: BaseClient) -> None:
         """
         Initializes the CloudWatchLogsWrapper with a CloudWatch Logs client.
 
@@ -38,6 +38,7 @@ class CloudWatchLogsWrapper:
         """
         client = boto3.client("logs")
         return cls(client)
+
     # snippet-end:[python.example_code.cloudwatch-logs.CloudWatchLogsWrapper.decl]
 
     # snippet-start:[python.example_code.cloudwatch-logs.CreateLogGroup]
@@ -70,6 +71,7 @@ class CloudWatchLogsWrapper:
                     "Failed to create log group '%s': %s", log_group_name, error
                 )
                 raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.CreateLogGroup]
 
     # snippet-start:[python.example_code.cloudwatch-logs.CreateLogStream]
@@ -105,6 +107,7 @@ class CloudWatchLogsWrapper:
                     "Failed to create log stream '%s': %s", log_stream_name, error
                 )
                 raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.CreateLogStream]
 
     # snippet-start:[python.example_code.cloudwatch-logs.PutLogEvents]
@@ -127,9 +130,7 @@ class CloudWatchLogsWrapper:
             timestamp = int(time.time() * 1000)
             log_events = list()
             for i, message in enumerate(messages):
-                log_events.append(
-                    {"timestamp": timestamp + i, "message": message}
-                )
+                log_events.append({"timestamp": timestamp + i, "message": message})
             response = self.client.put_log_events(
                 logGroupName=log_group_name,
                 logStreamName=log_stream_name,
@@ -144,12 +145,11 @@ class CloudWatchLogsWrapper:
             return response
         except ClientError as error:
             if error.response["Error"]["Code"] == "InvalidParameterException":
-                logger.error(
-                    "Invalid parameters for PutLogEvents: %s", error
-                )
+                logger.error("Invalid parameters for PutLogEvents: %s", error)
             else:
                 logger.error("Failed to put log events: %s", error)
             raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.PutLogEvents]
 
     # snippet-start:[python.example_code.cloudwatch-logs.PutRetentionPolicy]
@@ -188,6 +188,7 @@ class CloudWatchLogsWrapper:
                     error,
                 )
             raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.PutRetentionPolicy]
 
     # snippet-start:[python.example_code.cloudwatch-logs.DescribeLogGroups]
@@ -218,12 +219,11 @@ class CloudWatchLogsWrapper:
             return log_groups
         except ClientError as error:
             if error.response["Error"]["Code"] == "InvalidParameterException":
-                logger.error(
-                    "Invalid parameters for DescribeLogGroups: %s", error
-                )
+                logger.error("Invalid parameters for DescribeLogGroups: %s", error)
             else:
                 logger.error("Failed to describe log groups: %s", error)
             raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.DescribeLogGroups]
 
     # snippet-start:[python.example_code.cloudwatch-logs.PutAccountPolicy]
@@ -256,22 +256,19 @@ class CloudWatchLogsWrapper:
             params["dryRun"] = dry_run
             response = self.client.put_account_policy(**params)
             if dry_run:
-                logger.info(
-                    "Dry run completed for account policy '%s'.", policy_name
-                )
+                logger.info("Dry run completed for account policy '%s'.", policy_name)
             else:
                 logger.info("Created account policy '%s'.", policy_name)
             return response
         except ClientError as error:
             if error.response["Error"]["Code"] == "InvalidParameterException":
-                logger.error(
-                    "Invalid parameters for PutAccountPolicy: %s", error
-                )
+                logger.error("Invalid parameters for PutAccountPolicy: %s", error)
             else:
                 logger.error(
                     "Failed to put account policy '%s': %s", policy_name, error
                 )
             raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.PutAccountPolicy]
 
     # snippet-start:[python.example_code.cloudwatch-logs.DescribeAccountPolicies]
@@ -307,10 +304,9 @@ class CloudWatchLogsWrapper:
                     "Account policy '%s' not found.", policy_name or policy_type
                 )
             else:
-                logger.error(
-                    "Failed to describe account policies: %s", error
-                )
+                logger.error("Failed to describe account policies: %s", error)
             raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.DescribeAccountPolicies]
 
     # snippet-start:[python.example_code.cloudwatch-logs.DeleteAccountPolicy]
@@ -356,6 +352,7 @@ class CloudWatchLogsWrapper:
                     error,
                 )
             raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.DeleteAccountPolicy]
 
     # snippet-start:[python.example_code.cloudwatch-logs.DeleteLogGroup]
@@ -380,4 +377,5 @@ class CloudWatchLogsWrapper:
                     "Failed to delete log group '%s': %s", log_group_name, error
                 )
                 raise
+
     # snippet-end:[python.example_code.cloudwatch-logs.DeleteLogGroup]
