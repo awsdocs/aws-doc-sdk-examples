@@ -60,6 +60,13 @@ class AccountRetentionScenario:
             " Policies and Essentials Log Class scenario."
         )
         print("-" * 88)
+        print(
+            "The scenario creates two log groups and one account-level policy, and"
+            " deletes them before it finishes. If it is interrupted and cleanup does"
+            " not run, delete these resources yourself:"
+        )
+        print(f"  Account policy: {POLICY_NAME} (type RETENTION_POLICY)")
+        print(f"  Log groups: {STANDARD_LOG_GROUP}, {ESSENTIALS_LOG_GROUP}")
 
         try:
             self._setup()
@@ -171,6 +178,17 @@ class AccountRetentionScenario:
         print(f"  Selection Criteria: {policy.get('selectionCriteria')}")
         self.policy_created = True
 
+        print(
+            "\nAn account-level policy can take up to 24 hours to apply to log groups,"
+            " so retention does not change during this scenario. Use the dry run to"
+            " preview the impact of a policy."
+        )
+        print(
+            "Warning: a policy that is shorter than a log group's own retention"
+            " deletes the older log events. The log groups in this scenario are"
+            " empty, so no data is lost."
+        )
+
         q.ask("\nPress Enter to continue to Step 3...")
 
     def _step_3_verify_policy(self) -> None:
@@ -202,18 +220,22 @@ class AccountRetentionScenario:
             log_group_name_prefix=LOG_GROUP_PREFIX
         )
 
-        print(f"\n{'Log Group Name':<40} {'Class':<20} {'Retention (days)':<18}")
-        print("-" * 78)
+        print(
+            f"\n{'Log Group Name':<40} {'Class':<20} {'Retention (days)':<18}"
+            f" {'Retention Policy':<30}"
+        )
+        print("-" * 110)
         for lg in log_groups:
             name = lg.get("logGroupName", "N/A")
             lg_class = lg.get("logGroupClass", "STANDARD")
             retention = lg.get("retentionInDays", "Never expire")
-            print(f"  {name:<38} {lg_class:<20} {retention:<18}")
+            policy_name = lg.get("retentionPolicyName", "-")
+            print(f"  {name:<38} {lg_class:<20} {retention:<18} {policy_name:<30}")
 
         print(
-            "\nNote: DescribeLogGroups reports the retention that is set on each log"
-            " group itself. The effect of the account-level policy might not appear"
-            " here. Use the dry run results to preview the impact of a policy."
+            "\nThe Retention Policy column shows the account-level policy that applies"
+            " to a log group. It stays empty until the policy takes effect, which can"
+            " take up to 24 hours."
         )
 
         q.ask("\nPress Enter to continue to Step 5...")
@@ -248,6 +270,10 @@ class AccountRetentionScenario:
             dry_run=False,
         )
         self.policy_created = False
+        print(
+            "  The policy was deleted before it took effect, so it did not change"
+            " the retention of any log group."
+        )
 
         # Confirm the policy was deleted.
         print("Verifying the policy was deleted...")
