@@ -517,8 +517,6 @@ cloudwatch-logs_Scenario_SyslogIngestion:
   services:
     cloudwatch-logs: {CreateLogGroup, DescribeLogGroups, PutResourcePolicy, PutSyslogConfiguration, ListSyslogConfigurations, DeleteSyslogConfiguration, DeleteLogGroup}
 cloudwatch-logs_PutLogEvents:
-  title: Put &CWL; log events using an &AWS; SDK
-  title_abbrev: Put log events
   languages:
     Python:
       versions:
@@ -531,8 +529,6 @@ cloudwatch-logs_PutLogEvents:
   services:
     cloudwatch-logs: {PutLogEvents}
 cloudwatch-logs_PutRetentionPolicy:
-  title: Put a &CWL; retention policy using an &AWS; SDK
-  title_abbrev: Set retention policy
   languages:
     Python:
       versions:
@@ -545,8 +541,6 @@ cloudwatch-logs_PutRetentionPolicy:
   services:
     cloudwatch-logs: {PutRetentionPolicy}
 cloudwatch-logs_PutAccountPolicy:
-  title: Put a &CWL; account policy using an &AWS; SDK
-  title_abbrev: Put account policy
   languages:
     Python:
       versions:
@@ -559,8 +553,6 @@ cloudwatch-logs_PutAccountPolicy:
   services:
     cloudwatch-logs: {PutAccountPolicy}
 cloudwatch-logs_DescribeAccountPolicies:
-  title: Describe &CWL; account policies using an &AWS; SDK
-  title_abbrev: Describe account policies
   languages:
     Python:
       versions:
@@ -573,8 +565,6 @@ cloudwatch-logs_DescribeAccountPolicies:
   services:
     cloudwatch-logs: {DescribeAccountPolicies}
 cloudwatch-logs_DeleteAccountPolicy:
-  title: Delete a &CWL; account policy using an &AWS; SDK
-  title_abbrev: Delete account policy
   languages:
     Python:
       versions:
