@@ -336,7 +336,7 @@ The following table lists the single most relevant exception for each action use
 | Action/Scenario | Metadata File | Metadata Key |
 |----------------|---------------|-------------|
 | CloudWatch Logs Hello | cloudwatch-logs_metadata.yaml | cloudwatch-logs_Hello |
-| CloudWatch Logs Account-Level Retention Basics Scenario | cloudwatch-logs_metadata.yaml | cloudwatch-logs_Scenario_AccountRetention |
+| CloudWatch Logs Account-Level Retention Scenario | cloudwatch-logs_metadata.yaml | cloudwatch-logs_Scenario_AccountRetention |
 | CreateLogGroup | cloudwatch-logs_metadata.yaml | cloudwatch-logs_CreateLogGroup |
 | CreateLogStream | cloudwatch-logs_metadata.yaml | cloudwatch-logs_CreateLogStream |
 | PutLogEvents | cloudwatch-logs_metadata.yaml | cloudwatch-logs_PutLogEvents |

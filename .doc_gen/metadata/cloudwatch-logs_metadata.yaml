@@ -590,7 +590,7 @@ cloudwatch-logs_Scenario_AccountRetention:
   description: "&CWLlong; account-level retention policies let administrators manage log retention at scale across an entire &AWS; account, eliminating the need to configure retention on each individual log group. The Essentials log class provides lower-cost ingestion for infrequently accessed logs. The dry run feature previews policy impact before applying changes."
   title: Account-level retention policies and Essentials log class scenario for &CWL; using an &AWS; SDK
   title_abbrev: Account-level retention and Essentials log class scenario
-  category: Basics
+  category: Scenarios
   synopsis_list:
     - Create log groups using Standard and Essentials log classes.
     - Set a log-group-level retention policy.
