@@ -1,0 +1,94 @@
+sagemaker-job-runtime_Hello:
+  title: Hello &SageMaker;
+  title_abbrev: Hello &SageMaker; Job Runtime
+  category: Hello
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sagemaker-job-runtime/gamma_release_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.Hello
+  services:
+    sagemaker-job-runtime: {Sample}
+sagemaker-job-runtime_Sample:
+  title: Send an inference request using &SageMaker; Job Runtime
+  title_abbrev: Send an inference request
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sagemaker-job-runtime/gamma_release_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.Sample
+  services:
+    sagemaker-job-runtime: {Sample}
+sagemaker-job-runtime_SampleWithResponseStream:
+  title: Send a streaming inference request using &SageMaker; Job Runtime
+  title_abbrev: Send a streaming inference request
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sagemaker-job-runtime/gamma_release_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.SampleWithResponseStream
+  services:
+    sagemaker-job-runtime: {SampleWithResponseStream}
+sagemaker-job-runtime_CompleteRollout:
+  title: Complete a rollout using &SageMaker; Job Runtime
+  title_abbrev: Complete a rollout
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sagemaker-job-runtime/gamma_release_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.CompleteRollout
+  services:
+    sagemaker-job-runtime: {CompleteRollout}
+sagemaker-job-runtime_UpdateReward:
+  title: Update reward values using &SageMaker; Job Runtime
+  title_abbrev: Update reward values
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sagemaker-job-runtime/gamma_release_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.UpdateReward
+  services:
+    sagemaker-job-runtime: {UpdateReward}
+sagemaker-job-runtime_Scenario_GammaRelease:
+  title: Manage an RFT rollout lifecycle using &SageMaker; Job Runtime
+  title_abbrev: Manage an RFT rollout lifecycle
+  category: Basics
+  synopsis_list:
+    - Send a synchronous inference request to a policy model (Sample).
+    - Send a streaming inference request to a policy model (SampleWithResponseStream).
+    - Complete a rollout to seal the trajectory (CompleteRollout).
+    - Submit reward values for the trajectory (UpdateReward).
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sagemaker-job-runtime/gamma_release_scenario
+          excerpts:
+            - description: Run the gamma release RFT rollout scenario.
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.Scenario_GammaRelease
+            - description: Create a wrapper class for &SageMaker; Job Runtime operations.
+              snippet_tags:
+                - python.example_code.sagemaker-job-runtime.SageMakerJobRuntimeWrapper.decl
+  services:
+    sagemaker-job-runtime: {Sample, SampleWithResponseStream, CompleteRollout, UpdateReward}
