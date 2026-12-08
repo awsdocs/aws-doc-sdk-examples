@@ -50,6 +50,7 @@ class AccountRetentionScenario:
         :param wrapper: An instance of CloudWatchLogsWrapper.
         """
         self.wrapper = wrapper
+        self.policy_created = False
 
     def run_scenario(self) -> None:
         """Runs the full account-level retention policy scenario."""
@@ -168,7 +169,7 @@ class AccountRetentionScenario:
         print(f"  Policy Type: {policy.get('policyType')}")
         print(f"  Policy Document: {policy.get('policyDocument')}")
         print(f"  Selection Criteria: {policy.get('selectionCriteria')}")
-        print(f"  Account ID: {policy.get('accountId')}")
+        self.policy_created = True
 
         q.ask("\nPress Enter to continue to Step 3...")
 
@@ -193,25 +194,27 @@ class AccountRetentionScenario:
         q.ask("\nPress Enter to continue to Step 4...")
 
     def _step_4_inspect_log_groups(self) -> None:
-        """Inspects log group retention details after the policy is applied."""
+        """Inspects the retention reported for each log group."""
         print("\n--- Step 4: Inspect Log Group Retention Details ---")
-        print("Describing log groups to see the effect of the account-level policy...")
+        print("Describing log groups...")
 
         log_groups = self.wrapper.describe_log_groups(
             log_group_name_prefix=LOG_GROUP_PREFIX
         )
 
-        print(
-            f"\n{'Log Group Name':<40} {'Class':<15} {'Retention':<12}"
-            f" {'Policy Source':<30}"
-        )
-        print("-" * 100)
+        print(f"\n{'Log Group Name':<40} {'Class':<20} {'Retention (days)':<18}")
+        print("-" * 78)
         for lg in log_groups:
             name = lg.get("logGroupName", "N/A")
             lg_class = lg.get("logGroupClass", "STANDARD")
             retention = lg.get("retentionInDays", "Never expire")
-            policy_source = lg.get("retentionPolicyName", "Log-group-level")
-            print(f"  {name:<38} {lg_class:<15} {retention:<12} {policy_source:<30}")
+            print(f"  {name:<38} {lg_class:<20} {retention:<18}")
+
+        print(
+            "\nNote: DescribeLogGroups reports the retention that is set on each log"
+            " group itself. The effect of the account-level policy might not appear"
+            " here. Use the dry run results to preview the impact of a policy."
+        )
 
         q.ask("\nPress Enter to continue to Step 5...")
 
@@ -244,6 +247,7 @@ class AccountRetentionScenario:
             policy_type="RETENTION_POLICY",
             dry_run=False,
         )
+        self.policy_created = False
 
         # Confirm the policy was deleted.
         print("Verifying the policy was deleted...")
@@ -266,16 +270,18 @@ class AccountRetentionScenario:
         """Removes all resources created during the scenario."""
         print("\n--- Cleanup ---")
 
-        # Delete the account policy if it still exists (best effort).
-        try:
-            self.wrapper.delete_account_policy(
-                policy_name=POLICY_NAME,
-                policy_type="RETENTION_POLICY",
-            )
-        except ClientError as error:
-            if error.response["Error"]["Code"] != "ResourceNotFoundException":
-                # Log and continue so the log groups are still deleted.
-                logger.warning("Could not delete account policy: %s", error)
+        # Delete the account policy if the scenario stopped before removing it.
+        if self.policy_created:
+            try:
+                self.wrapper.delete_account_policy(
+                    policy_name=POLICY_NAME,
+                    policy_type="RETENTION_POLICY",
+                )
+                self.policy_created = False
+            except ClientError as error:
+                if error.response["Error"]["Code"] != "ResourceNotFoundException":
+                    # Log and continue so the log groups are still deleted.
+                    logger.warning("Could not delete account policy: %s", error)
 
         # Delete both log groups.
         for lg_name in [STANDARD_LOG_GROUP, ESSENTIALS_LOG_GROUP]:
