@@ -68,7 +68,7 @@ cloudwatch-logs_CreateLogGroup:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -88,7 +88,7 @@ cloudwatch-logs_CreateLogStream:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -116,7 +116,7 @@ cloudwatch-logs_DeleteLogGroup:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -172,7 +172,7 @@ cloudwatch-logs_DescribeLogGroups:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -523,7 +523,7 @@ cloudwatch-logs_PutLogEvents:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -537,7 +537,7 @@ cloudwatch-logs_PutRetentionPolicy:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -551,7 +551,7 @@ cloudwatch-logs_PutAccountPolicy:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -565,7 +565,7 @@ cloudwatch-logs_DescribeAccountPolicies:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -579,7 +579,7 @@ cloudwatch-logs_DeleteAccountPolicy:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description:
               snippet_tags:
@@ -602,7 +602,7 @@ cloudwatch-logs_Scenario_AccountRetention:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          github: python/example_code/cloudwatch-logs/scenarios/account_retention_essentials_log_class
           excerpts:
             - description: Run an interactive scenario demonstrating account-level retention policies.
               snippet_tags:
