@@ -17,7 +17,15 @@ import ses_generate_smtp_credentials as smtp_credentials
 SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 
 
-@pytest.mark.parametrize("region", ["us-west-1", "ap-northeast-3", "eu-west-3"])
+@pytest.mark.parametrize(
+    "region",
+    [
+        "us-east-1",  # Already supported before #8278.
+        "us-west-1",
+        "ap-northeast-3",
+        "eu-west-3",
+    ],
+)
 def test_regions_with_smtp_endpoints_are_accepted(region):
     password = smtp_credentials.calculate_key(SECRET, region)
 

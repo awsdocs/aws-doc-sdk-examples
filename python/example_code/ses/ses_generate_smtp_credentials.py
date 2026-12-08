@@ -17,6 +17,8 @@ import hashlib
 import base64
 import argparse
 
+# Regions that have an Amazon SES SMTP endpoint, as listed at
+# https://docs.aws.amazon.com/general/latest/gr/ses.html
 SMTP_REGIONS = [
     "us-east-2",  # US East (Ohio)
     "us-east-1",  # US East (N. Virginia)
