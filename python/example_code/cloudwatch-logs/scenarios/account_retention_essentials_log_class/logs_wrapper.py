@@ -195,13 +195,11 @@ class CloudWatchLogsWrapper:
     def describe_log_groups(
         self,
         log_group_name_prefix: Optional[str] = None,
-        limit: Optional[int] = None,
     ) -> list[dict[str, Any]]:
         """
         Returns information about log groups.
 
         :param log_group_name_prefix: Filter by prefix.
-        :param limit: Maximum items returned per page (1-50).
         :return: A list of log group description dictionaries.
         :raises ClientError: If the API call fails.
         """
@@ -209,8 +207,6 @@ class CloudWatchLogsWrapper:
             params = dict()
             if log_group_name_prefix is not None:
                 params["logGroupNamePrefix"] = log_group_name_prefix
-            if limit is not None:
-                params["limit"] = limit
             log_groups = list()
             paginator = self.client.get_paginator("describe_log_groups")
             for page in paginator.paginate(**params):

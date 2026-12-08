@@ -312,12 +312,20 @@ class AccountRetentionScenario:
         # Delete both log groups.
         for lg_name in [STANDARD_LOG_GROUP, ESSENTIALS_LOG_GROUP]:
             print(f"Deleting log group '{lg_name}'...")
-            self.wrapper.delete_log_group(lg_name)
+            try:
+                self.wrapper.delete_log_group(lg_name)
+            except ClientError as error:
+                # Log and continue so every log group gets a delete attempt.
+                logger.warning("Could not delete log group '%s': %s", lg_name, error)
 
         # Verify cleanup.
-        log_groups = self.wrapper.describe_log_groups(
-            log_group_name_prefix=LOG_GROUP_PREFIX
-        )
+        try:
+            log_groups = self.wrapper.describe_log_groups(
+                log_group_name_prefix=LOG_GROUP_PREFIX
+            )
+        except ClientError as error:
+            logger.warning("Could not verify cleanup: %s", error)
+            return
         remaining = [
             lg["logGroupName"]
             for lg in log_groups
