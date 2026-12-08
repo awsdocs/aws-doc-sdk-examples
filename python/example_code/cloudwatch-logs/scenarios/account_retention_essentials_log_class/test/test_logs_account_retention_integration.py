@@ -6,11 +6,6 @@ Integration test for the CloudWatch Logs account-level retention scenario.
 Runs against real AWS resources. Marked with @pytest.mark.integ.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from unittest.mock import patch
 
 import pytest
@@ -30,7 +25,7 @@ def test_account_retention_scenario_integration():
 
     try:
         with patch("builtins.input", return_value=""):
-            scenario.run()
+            scenario.run_scenario()
     finally:
         # Ensure cleanup runs even if the scenario fails
         try:

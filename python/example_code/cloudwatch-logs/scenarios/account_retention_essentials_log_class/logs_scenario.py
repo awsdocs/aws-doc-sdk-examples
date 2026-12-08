@@ -16,6 +16,7 @@ This scenario demonstrates:
 
 import json
 import logging
+import os
 import sys
 import time
 
@@ -23,6 +24,12 @@ import boto3
 from botocore.exceptions import ClientError
 
 from logs_wrapper import CloudWatchLogsWrapper
+
+# Add the python folder to the path so demo_tools can be imported without setup.
+sys.path.append(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..")
+)
+import demo_tools.question as q  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +53,7 @@ class AccountRetentionScenario:
         """
         self.wrapper = wrapper
 
-    def run(self) -> None:
+    def run_scenario(self) -> None:
         """Runs the full account-level retention policy scenario."""
         print("-" * 88)
         print(
@@ -101,9 +108,7 @@ class AccountRetentionScenario:
         )
 
         # 4. Set a log-group-level retention policy on the Standard log group.
-        print(
-            f"\nSetting retention policy on '{STANDARD_LOG_GROUP}' to 365 days..."
-        )
+        print(f"\nSetting retention policy on '{STANDARD_LOG_GROUP}' to 365 days...")
         self.wrapper.put_retention_policy(STANDARD_LOG_GROUP, 365)
 
         # 5. Verify the log groups were created.
@@ -118,7 +123,7 @@ class AccountRetentionScenario:
                 f"Retention: {lg.get('retentionInDays', 'Never expire')}"
             )
 
-        input("\nPress Enter to continue to Step 1...")
+        q.ask("\nPress Enter to continue to Step 1...")
 
     def _step_1_dry_run_put_policy(self) -> None:
         """Previews account-level retention policy impact with a dry run."""
@@ -142,7 +147,7 @@ class AccountRetentionScenario:
         dry_run_result = response.get("dryRunResult", dict())
         self._print_dry_run_result(dry_run_result)
 
-        input("\nPress Enter to continue to Step 2...")
+        q.ask("\nPress Enter to continue to Step 2...")
 
     def _step_2_create_policy(self) -> None:
         """Creates the account-level retention policy."""
@@ -167,7 +172,7 @@ class AccountRetentionScenario:
         print(f"  Selection Criteria: {policy.get('selectionCriteria')}")
         print(f"  Account ID: {policy.get('accountId')}")
 
-        input("\nPress Enter to continue to Step 3...")
+        q.ask("\nPress Enter to continue to Step 3...")
 
     def _step_3_verify_policy(self) -> None:
         """Verifies the account-level retention policy was created."""
@@ -187,7 +192,7 @@ class AccountRetentionScenario:
         else:
             print("  No retention policies found.")
 
-        input("\nPress Enter to continue to Step 4...")
+        q.ask("\nPress Enter to continue to Step 4...")
 
     def _step_4_inspect_log_groups(self) -> None:
         """Inspects log group retention details after the policy is applied."""
@@ -210,7 +215,7 @@ class AccountRetentionScenario:
             policy_source = lg.get("retentionPolicyName", "Log-group-level")
             print(f"  {name:<38} {lg_class:<15} {retention:<12} {policy_source:<30}")
 
-        input("\nPress Enter to continue to Step 5...")
+        q.ask("\nPress Enter to continue to Step 5...")
 
     def _step_5_dry_run_delete_policy(self) -> None:
         """Previews the impact of deleting the retention policy with a dry run."""
@@ -218,9 +223,7 @@ class AccountRetentionScenario:
             "\n--- Step 5: Preview Deletion of Account-Level Retention Policy"
             " (Dry Run) ---"
         )
-        print(
-            f"Performing a dry run of DeleteAccountPolicy for '{POLICY_NAME}'..."
-        )
+        print(f"Performing a dry run of DeleteAccountPolicy for '{POLICY_NAME}'...")
 
         response = self.wrapper.delete_account_policy(
             policy_name=POLICY_NAME,
@@ -231,7 +234,7 @@ class AccountRetentionScenario:
         dry_run_result = response.get("dryRunResult", dict())
         self._print_dry_run_result(dry_run_result)
 
-        input("\nPress Enter to continue to Step 6...")
+        q.ask("\nPress Enter to continue to Step 6...")
 
     def _step_6_delete_policy(self) -> None:
         """Deletes the account-level retention policy."""
@@ -296,9 +299,7 @@ class AccountRetentionScenario:
     @staticmethod
     def _print_dry_run_result(result: dict) -> None:
         """Prints the dry run result in a human-readable format."""
-        print(
-            f"  Total matched log groups: {result.get('totalMatchedLogGroups', 0)}"
-        )
+        print(f"  Total matched log groups: {result.get('totalMatchedLogGroups', 0)}")
         print(
             f"  Increased retention count: "
             f"{result.get('increasedRetentionLogGroupCount', 0)}"
@@ -311,9 +312,7 @@ class AccountRetentionScenario:
             f"  Unchanged retention count: "
             f"{result.get('unchangedRetentionLogGroupCount', 0)}"
         )
-        print(
-            f"  Failed analysis count: {result.get('failedAnalysisCount', 0)}"
-        )
+        print(f"  Failed analysis count: {result.get('failedAnalysisCount', 0)}")
 
         top_impacted = result.get("topLogGroupsImpacted", list())
         if top_impacted:
@@ -325,6 +324,8 @@ class AccountRetentionScenario:
                     f"proposed={lg_impact.get('proposedRetention')}, "
                     f"stored_bytes={lg_impact.get('storedBytes', 0)}"
                 )
+
+
 # snippet-end:[python.example_code.cloudwatch-logs.AccountRetentionScenario]
 
 
@@ -333,7 +334,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     wrapper = CloudWatchLogsWrapper.from_client()
     scenario = AccountRetentionScenario(wrapper)
-    scenario.run()
+    scenario.run_scenario()
 
 
 if __name__ == "__main__":
