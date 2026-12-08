@@ -65,6 +65,14 @@ cloudwatch-logs_CreateLogGroup:
             - description:
               snippet_tags:
                 - javascript.v3.cloudwatchlogs.actions.CreateLogGroup
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.CreateLogGroup
   services:
     cloudwatch-logs: {CreateLogGroup}
 cloudwatch-logs_CreateLogStream:
@@ -77,6 +85,14 @@ cloudwatch-logs_CreateLogStream:
             - description:
               snippet_tags:
                 - CloudWatchLogs.dotnetv3.CreateLogStreamExample
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.CreateLogStream
   services:
     cloudwatch-logs: {CreateLogStream}
 cloudwatch-logs_DeleteLogGroup:
@@ -97,6 +113,14 @@ cloudwatch-logs_DeleteLogGroup:
             - description:
               snippet_tags:
                 - javascript.v3.cloudwatchlogs.actions.DeleteLogGroup
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.DeleteLogGroup
   services:
     cloudwatch-logs: {DeleteLogGroup}
 cloudwatch-logs_DescribeExportTasks:
@@ -145,6 +169,14 @@ cloudwatch-logs_DescribeLogGroups:
             - description:
               snippet_tags:
                 - javascript.v3.cloudwatchlogs.actions.DescribeLogGroups
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.DescribeLogGroups
   services:
     cloudwatch-logs: {DescribeLogGroups}
 cloudwatch-logs_DescribeSubscriptionFilters:
@@ -484,3 +516,99 @@ cloudwatch-logs_Scenario_SyslogIngestion:
                 - python.example_code.cloudwatchlogs.CloudWatchLogsWrapper.decl
   services:
     cloudwatch-logs: {CreateLogGroup, DescribeLogGroups, PutResourcePolicy, PutSyslogConfiguration, ListSyslogConfigurations, DeleteSyslogConfiguration, DeleteLogGroup}
+cloudwatch-logs_PutLogEvents:
+  title: Put &CWL; log events using an &AWS; SDK
+  title_abbrev: Put log events
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.PutLogEvents
+  services:
+    cloudwatch-logs: {PutLogEvents}
+cloudwatch-logs_PutRetentionPolicy:
+  title: Put a &CWL; retention policy using an &AWS; SDK
+  title_abbrev: Set retention policy
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.PutRetentionPolicy
+  services:
+    cloudwatch-logs: {PutRetentionPolicy}
+cloudwatch-logs_PutAccountPolicy:
+  title: Put a &CWL; account policy using an &AWS; SDK
+  title_abbrev: Put account policy
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.PutAccountPolicy
+  services:
+    cloudwatch-logs: {PutAccountPolicy}
+cloudwatch-logs_DescribeAccountPolicies:
+  title: Describe &CWL; account policies using an &AWS; SDK
+  title_abbrev: Describe account policies
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.DescribeAccountPolicies
+  services:
+    cloudwatch-logs: {DescribeAccountPolicies}
+cloudwatch-logs_DeleteAccountPolicy:
+  title: Delete a &CWL; account policy using an &AWS; SDK
+  title_abbrev: Delete account policy
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.DeleteAccountPolicy
+  services:
+    cloudwatch-logs: {DeleteAccountPolicy}
+cloudwatch-logs_Scenario_AccountRetention:
+  description: "&CWLlong; account-level retention policies let administrators manage log retention at scale across an entire &AWS; account, eliminating the need to configure retention on each individual log group. The Essentials log class provides lower-cost ingestion for infrequently accessed logs. The dry run feature previews policy impact before applying changes."
+  title: Account-level retention policies and Essentials log class scenario for &CWL; using an &AWS; SDK
+  title_abbrev: Account-level retention and Essentials log class scenario
+  category: Basics
+  synopsis_list:
+    - Create log groups using Standard and Essentials log classes.
+    - Set a log-group-level retention policy.
+    - Use dry run to preview account-level retention policy impact.
+    - Apply and verify an account-level retention policy.
+    - Preview and delete the account-level retention policy.
+    - Clean up all created resources.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/logs/cloud_watch_logs_account_level_retention_policies_and_essentials_log_class_scenario
+          excerpts:
+            - description: Run an interactive scenario demonstrating account-level retention policies.
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.AccountRetentionScenario
+            - description: Create a class that wraps CloudWatch Logs operations.
+              snippet_tags:
+                - python.example_code.cloudwatch-logs.CloudWatchLogsWrapper.decl
+  services:
+    cloudwatch-logs: {CreateLogGroup, CreateLogStream, PutLogEvents, PutRetentionPolicy, DescribeLogGroups, PutAccountPolicy, DescribeAccountPolicies, DeleteAccountPolicy, DeleteLogGroup}
