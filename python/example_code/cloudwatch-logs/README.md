@@ -43,10 +43,19 @@ python -m pip install -r requirements.txt
 
 Code excerpts that show you how to call individual service functions.
 
+- [CreateLogGroup](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L44)
+- [CreateLogStream](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L77)
+- [DeleteAccountPolicy](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L308)
+- [DeleteLogGroup](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L354)
 - [DeleteSyslogConfiguration](scenarios/syslog_ingestion/cloudwatch_logs_wrapper.py#L201)
+- [DescribeAccountPolicies](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L270)
+- [DescribeLogGroups](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L194)
 - [GetQueryResults](scenarios/large-query/cloudwatch_query.py#L204)
 - [ListSyslogConfigurations](scenarios/syslog_ingestion/cloudwatch_logs_wrapper.py#L151)
+- [PutAccountPolicy](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L225)
+- [PutLogEvents](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L113)
 - [PutResourcePolicy](scenarios/syslog_ingestion/cloudwatch_logs_wrapper.py#L269)
+- [PutRetentionPolicy](scenarios/account_retention_essentials_log_class/logs_wrapper.py#L155)
 - [PutSyslogConfiguration](scenarios/syslog_ingestion/cloudwatch_logs_wrapper.py#L112)
 - [StartQuery](scenarios/large-query/cloudwatch_query.py#L130)
 
@@ -55,6 +64,7 @@ Code excerpts that show you how to call individual service functions.
 Code examples that show you how to accomplish a specific task by calling multiple
 functions within the same service.
 
+- [Account-level retention and Essentials log class scenario](scenarios/account_retention_essentials_log_class/logs_scenario.py)
 - [Learn syslog ingestion basics](scenarios/syslog_ingestion/syslog_ingestion_scenario.py)
 - [Run a large query](scenarios/large-query/exec.py)
 - [Use scheduled events to invoke a Lambda function](../../example_code/lambda)
@@ -79,6 +89,30 @@ This example shows you how to get started using CloudWatch Logs.
 python scenarios/syslog_ingestion/hello_cloudwatch_logs.py
 ```
 
+
+#### Account-level retention and Essentials log class scenario
+
+This example shows you how to do the following:
+
+- Create log groups using Standard and Essentials log classes.
+- Set a log-group-level retention policy.
+- Use dry run to preview account-level retention policy impact.
+- Apply and verify an account-level retention policy.
+- Preview and delete the account-level retention policy.
+- Clean up all created resources.
+
+<!--custom.scenario_prereqs.cloudwatch-logs_Scenario_AccountRetention.start-->
+<!--custom.scenario_prereqs.cloudwatch-logs_Scenario_AccountRetention.end-->
+
+Start the example by running the following at a command prompt:
+
+```
+python scenarios/account_retention_essentials_log_class/logs_scenario.py
+```
+
+
+<!--custom.scenarios.cloudwatch-logs_Scenario_AccountRetention.start-->
+<!--custom.scenarios.cloudwatch-logs_Scenario_AccountRetention.end-->
 
 #### Learn syslog ingestion basics
 
