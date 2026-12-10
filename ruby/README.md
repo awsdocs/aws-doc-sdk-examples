@@ -59,7 +59,7 @@ We rely on [rubocop](https://docs.rubocop.org/rubocop/1.63/index.html) to keep t
 To contribute Ruby code to this project, please refer to the following installation and usage steps.
 
 ### Using Rubocop
-We run Rubocop using [a custom configuration file](.github/linters/.ruby-lint.yml) against any changed file or directory. See the [Ruby Github Action workflow](../.github/workflows/ruby.yml) for details.
+We run Rubocop using [a custom configuration file](../.github/linters/.ruby-lint.yml) against any changed file or directory. See the [Ruby Github Action workflow](../.github/workflows/lint-ruby.yml) for details.
 
 To invoke Rubocop yourself, first install it with `gem install rubocop`. 
 
