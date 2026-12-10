@@ -1,0 +1,187 @@
+s3-vectors_Hello:
+  title: Hello &S3Vectors;
+  title_abbrev: Hello &S3Vectors;
+  synopsis: get started using &S3Vectors;.
+  category: Hello
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.Hello
+  services:
+    s3-vectors: {ListVectorBuckets}
+s3-vectors_CreateVectorBucket:
+  title: Create a vector bucket using an &AWS; SDK
+  title_abbrev: Create a vector bucket
+  synopsis: create an &S3Vectors; vector bucket.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.CreateVectorBucket
+  services:
+    s3-vectors: {CreateVectorBucket}
+s3-vectors_PutVectorBucketDefaultIndexMode:
+  title: Set the default index mode for a vector bucket using an &AWS; SDK
+  title_abbrev: Set the default index mode
+  synopsis: set the default index mode for an &S3Vectors; vector bucket.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.PutVectorBucketDefaultIndexMode
+  services:
+    s3-vectors: {PutVectorBucketDefaultIndexMode}
+s3-vectors_CreateIndex:
+  title: Create a vector index using an &AWS; SDK
+  title_abbrev: Create a vector index
+  synopsis: create an &S3Vectors; vector index.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.CreateIndex
+  services:
+    s3-vectors: {CreateIndex}
+s3-vectors_GetIndex:
+  title: Get vector index attributes using an &AWS; SDK
+  title_abbrev: Get vector index attributes
+  synopsis: get the attributes of an &S3Vectors; vector index.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.GetIndex
+  services:
+    s3-vectors: {GetIndex}
+s3-vectors_PutVectors:
+  title: Add vectors to an index using an &AWS; SDK
+  title_abbrev: Add vectors
+  synopsis: add vectors with metadata to an &S3Vectors; vector index.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.PutVectors
+  services:
+    s3-vectors: {PutVectors}
+s3-vectors_QueryVectors:
+  title: Query vectors with metadata filtering using an &AWS; SDK
+  title_abbrev: Query vectors
+  synopsis: query vectors with metadata filtering in an &S3Vectors; vector index.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.QueryVectors
+  services:
+    s3-vectors: {QueryVectors}
+s3-vectors_UpdateIndexMode:
+  title: Update the mode of a vector index using an &AWS; SDK
+  title_abbrev: Update vector index mode
+  synopsis: update the mode of an &S3Vectors; vector index.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.UpdateIndexMode
+  services:
+    s3-vectors: {UpdateIndexMode}
+s3-vectors_DeleteIndex:
+  title: Delete a vector index using an &AWS; SDK
+  title_abbrev: Delete a vector index
+  synopsis: delete an &S3Vectors; vector index.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.DeleteIndex
+  services:
+    s3-vectors: {DeleteIndex}
+s3-vectors_DeleteVectorBucket:
+  title: Delete a vector bucket using an &AWS; SDK
+  title_abbrev: Delete a vector bucket
+  synopsis: delete an &S3Vectors; vector bucket.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3vectors.DeleteVectorBucket
+  services:
+    s3-vectors: {DeleteVectorBucket}
+s3-vectors_Scenario_MetadataPrefiltering:
+  title: Amazon S3 Vectors metadata prefiltering basics scenario using an &AWS; SDK
+  title_abbrev: Metadata prefiltering basics scenario
+  synopsis_list:
+    - Create a vector bucket and set its default index mode to ENHANCED.
+    - Create a vector index that inherits the ENHANCED mode.
+    - Store vectors with rich metadata including filterable and non-filterable keys.
+    - Perform similarity searches with metadata filters using ENHANCED mode for higher recall.
+    - Upgrade an existing index to ENHANCED mode using UpdateIndexMode.
+    - Clean up all resources.
+  category: Basics
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3-vectors/metadata_prefiltering_ga_scenario
+          excerpts:
+            - description: Run the metadata prefiltering basics scenario.
+              snippet_tags:
+                - python.example_code.s3vectors.MetadataPrefilteringScenario
+            - description: Create a class that wraps S3 Vectors operations.
+              snippet_tags:
+                - python.example_code.s3vectors.S3VectorsWrapper.decl
+  services:
+    s3-vectors:
+      {
+        CreateVectorBucket,
+        PutVectorBucketDefaultIndexMode,
+        CreateIndex,
+        GetIndex,
+        PutVectors,
+        QueryVectors,
+        UpdateIndexMode,
+        DeleteIndex,
+        DeleteVectorBucket,
+      }
