@@ -19,13 +19,13 @@ logger = logging.getLogger(__name__)
 
 
 # snippet-start:[python.example_code.s3vectors.Hello]
-def hello_s3_vectors():
+def hello_s3_vectors(s3vectors_client):
     """
     Lists all vector buckets owned by the caller using ListVectorBuckets.
     Use this to verify your credentials and Amazon S3 Vectors access.
-    """
-    s3vectors_client = boto3.client("s3vectors")
 
+    :param s3vectors_client: A Boto3 Amazon S3 Vectors client.
+    """
     try:
         all_buckets = list()
         params = dict()
@@ -51,5 +51,5 @@ def hello_s3_vectors():
 
 
 if __name__ == "__main__":
-    hello_s3_vectors()
+    hello_s3_vectors(boto3.client("s3vectors"))
 # snippet-end:[python.example_code.s3vectors.Hello]

@@ -2,540 +2,254 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Unit tests for S3VectorsWrapper using botocore.stub.Stubber.
-Tests every wrapper method with a success case and an error case.
+Unit tests for s3_vectors_wrapper.py.
 """
-
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datetime import datetime, timezone
 
 import boto3
+from botocore.exceptions import ClientError
 import pytest
-from botocore.stub import Stubber
 
 from s3_vectors_wrapper import S3VectorsWrapper
 
-# ---------------------------------------------------------------------------
-# Shared fixture values that satisfy service-model constraints
-# ---------------------------------------------------------------------------
-VECTOR_BUCKET_NAME = "test-vector-bucket-001"
-VECTOR_BUCKET_ARN = "arn:aws:s3vectors:us-east-1:123456789012:vector-bucket/test-vector-bucket-001"
+BUCKET_NAME = "test-vector-bucket-001"
+BUCKET_ARN = "arn:aws:s3vectors:us-east-1:123456789012:bucket/test-vector-bucket-001"
 INDEX_NAME = "test-index-001"
-INDEX_ARN = "arn:aws:s3vectors:us-east-1:123456789012:vector-bucket/test-vector-bucket-001/index/test-index-001"
-DIMENSION = 384
+INDEX_ARN = f"{BUCKET_ARN}/index/{INDEX_NAME}"
+DIMENSION = 4
 DATA_TYPE = "float32"
 DISTANCE_METRIC = "cosine"
-CREATION_TIME = datetime(2026, 9, 30, 12, 0, 0, tzinfo=timezone.utc)
+VECTORS = [
+    {
+        "key": "product-001",
+        "data": {"float32": [0.1, 0.2, 0.3, 0.4]},
+        "metadata": {"category": "electronics", "price": 79.99, "inStock": True},
+    },
+    {
+        "key": "product-002",
+        "data": {"float32": [0.4, 0.3, 0.2, 0.1]},
+        "metadata": {"category": "books", "price": 24.99, "inStock": False},
+    },
+]
+QUERY_VECTOR = {"float32": [0.1, 0.2, 0.3, 0.4]}
+FILTER = {"$and": [{"category": {"$eq": "electronics"}}, {"price": {"$lt": 100}}]}
 
 
 @pytest.fixture
-def wrapper_and_stubber():
-    """Creates an S3VectorsWrapper with a Stubber attached."""
-    client = boto3.client("s3vectors", region_name="us-east-1")
-    stubber = Stubber(client)
-    wrapper = S3VectorsWrapper(client)
-    stubber.activate()
-    yield wrapper, stubber
-    stubber.deactivate()
+def wrapper_and_stubber(make_stubber):
+    client = boto3.client("s3vectors")
+    return S3VectorsWrapper(client), make_stubber(client)
 
 
-# ===================================================================
-# CreateVectorBucket
-# ===================================================================
-class TestCreateVectorBucket:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "create_vector_bucket",
-            {"vectorBucketArn": VECTOR_BUCKET_ARN},
-            {"vectorBucketName": VECTOR_BUCKET_NAME},
-        )
-        result = wrapper.create_vector_bucket(VECTOR_BUCKET_NAME)
-        assert result == VECTOR_BUCKET_ARN
-        stubber.assert_no_pending_responses()
-
-    def test_conflict_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "create_vector_bucket",
-            service_error_code="ConflictException",
-            service_message="Bucket already exists.",
-            expected_params={"vectorBucketName": VECTOR_BUCKET_NAME},
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.create_vector_bucket(VECTOR_BUCKET_NAME)
-        assert "ConflictException" in str(exc_info.value) or exc_info.value.response["Error"]["Code"] == "ConflictException"
+def assert_error(exc_info, error_code):
+    assert exc_info.value.response["Error"]["Code"] == error_code
 
 
-# ===================================================================
-# PutVectorBucketDefaultIndexMode
-# ===================================================================
-class TestPutVectorBucketDefaultIndexMode:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "put_vector_bucket_default_index_mode",
-            {},
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "defaultIndexMode": "ENHANCED",
-            },
-        )
-        wrapper.put_vector_bucket_default_index_mode(VECTOR_BUCKET_NAME, "ENHANCED")
-        stubber.assert_no_pending_responses()
+@pytest.mark.parametrize("error_code", [None, "TestException", "ConflictException"])
+def test_create_vector_bucket(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_create_vector_bucket(BUCKET_NAME, BUCKET_ARN, error_code=error_code)
 
-    def test_not_found_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "put_vector_bucket_default_index_mode",
-            service_error_code="NotFoundException",
-            service_message="Bucket not found.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "defaultIndexMode": "ENHANCED",
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.put_vector_bucket_default_index_mode(VECTOR_BUCKET_NAME, "ENHANCED")
-        assert exc_info.value.response["Error"]["Code"] == "NotFoundException"
+    if error_code is None:
+        assert wrapper.create_vector_bucket(BUCKET_NAME) == BUCKET_ARN
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.create_vector_bucket(BUCKET_NAME)
+        assert_error(exc_info, error_code)
 
 
-# ===================================================================
-# CreateIndex
-# ===================================================================
-class TestCreateIndex:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "create_index",
-            {"indexArn": INDEX_ARN},
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "dataType": DATA_TYPE,
-                "dimension": DIMENSION,
-                "distanceMetric": DISTANCE_METRIC,
-                "metadataConfiguration": {
-                    "nonFilterableMetadataKeys": ["description"]
-                },
-            },
-        )
+@pytest.mark.parametrize("error_code", [None, "TestException", "NotFoundException"])
+def test_put_vector_bucket_default_index_mode(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_put_vector_bucket_default_index_mode(
+        BUCKET_NAME, "ENHANCED", error_code=error_code
+    )
+
+    if error_code is None:
+        wrapper.put_vector_bucket_default_index_mode(BUCKET_NAME, "ENHANCED")
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.put_vector_bucket_default_index_mode(BUCKET_NAME, "ENHANCED")
+        assert_error(exc_info, error_code)
+
+
+@pytest.mark.parametrize("error_code", [None, "TestException", "ConflictException"])
+@pytest.mark.parametrize("non_filterable_keys", [None, ["description"]])
+def test_create_index(wrapper_and_stubber, error_code, non_filterable_keys):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_create_index(
+        BUCKET_NAME,
+        INDEX_NAME,
+        DATA_TYPE,
+        DIMENSION,
+        DISTANCE_METRIC,
+        INDEX_ARN,
+        non_filterable_metadata_keys=non_filterable_keys,
+        error_code=error_code,
+    )
+
+    args = (BUCKET_NAME, INDEX_NAME, DATA_TYPE, DIMENSION, DISTANCE_METRIC)
+    if error_code is None:
         result = wrapper.create_index(
-            vector_bucket_name=VECTOR_BUCKET_NAME,
-            index_name=INDEX_NAME,
-            data_type=DATA_TYPE,
-            dimension=DIMENSION,
-            distance_metric=DISTANCE_METRIC,
-            non_filterable_metadata_keys=["description"],
+            *args, non_filterable_metadata_keys=non_filterable_keys
         )
         assert result == INDEX_ARN
-        stubber.assert_no_pending_responses()
-
-    def test_success_no_metadata_config(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "create_index",
-            {"indexArn": INDEX_ARN},
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "dataType": DATA_TYPE,
-                "dimension": DIMENSION,
-                "distanceMetric": DISTANCE_METRIC,
-            },
-        )
-        result = wrapper.create_index(
-            vector_bucket_name=VECTOR_BUCKET_NAME,
-            index_name=INDEX_NAME,
-            data_type=DATA_TYPE,
-            dimension=DIMENSION,
-            distance_metric=DISTANCE_METRIC,
-        )
-        assert result == INDEX_ARN
-        stubber.assert_no_pending_responses()
-
-    def test_conflict_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "create_index",
-            service_error_code="ConflictException",
-            service_message="Index already exists.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "dataType": DATA_TYPE,
-                "dimension": DIMENSION,
-                "distanceMetric": DISTANCE_METRIC,
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
+    else:
+        with pytest.raises(ClientError) as exc_info:
             wrapper.create_index(
-                vector_bucket_name=VECTOR_BUCKET_NAME,
-                index_name=INDEX_NAME,
-                data_type=DATA_TYPE,
-                dimension=DIMENSION,
-                distance_metric=DISTANCE_METRIC,
+                *args, non_filterable_metadata_keys=non_filterable_keys
             )
-        assert exc_info.value.response["Error"]["Code"] == "ConflictException"
+        assert_error(exc_info, error_code)
 
 
-# ===================================================================
-# GetIndex
-# ===================================================================
-class TestGetIndex:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        index_response = {
-            "index": {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "indexArn": INDEX_ARN,
-                "creationTime": CREATION_TIME,
-                "dataType": DATA_TYPE,
-                "dimension": DIMENSION,
-                "distanceMetric": DISTANCE_METRIC,
-                "metadataConfiguration": {
-                    "nonFilterableMetadataKeys": ["description"],
-                },
-                "encryptionConfiguration": {"sseType": "AES256"},
-                "indexMode": "ENHANCED",
-            }
-        }
-        stubber.add_response(
-            "get_index",
-            index_response,
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-            },
-        )
-        result = wrapper.get_index(VECTOR_BUCKET_NAME, INDEX_NAME)
+@pytest.mark.parametrize("error_code", [None, "TestException", "NotFoundException"])
+def test_get_index(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    index = {
+        "vectorBucketName": BUCKET_NAME,
+        "indexName": INDEX_NAME,
+        "indexArn": INDEX_ARN,
+        "creationTime": datetime(2026, 9, 30, tzinfo=timezone.utc),
+        "dataType": DATA_TYPE,
+        "dimension": DIMENSION,
+        "distanceMetric": DISTANCE_METRIC,
+        "indexMode": "ENHANCED",
+    }
+    stubber.stub_get_index(BUCKET_NAME, INDEX_NAME, index, error_code=error_code)
+
+    if error_code is None:
+        result = wrapper.get_index(BUCKET_NAME, INDEX_NAME)
         assert result["dimension"] == DIMENSION
-        assert result["distanceMetric"] == DISTANCE_METRIC
         assert result["indexMode"] == "ENHANCED"
-        stubber.assert_no_pending_responses()
-
-    def test_not_found_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "get_index",
-            service_error_code="NotFoundException",
-            service_message="Index not found.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.get_index(VECTOR_BUCKET_NAME, INDEX_NAME)
-        assert exc_info.value.response["Error"]["Code"] == "NotFoundException"
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.get_index(BUCKET_NAME, INDEX_NAME)
+        assert_error(exc_info, error_code)
 
 
-# ===================================================================
-# PutVectors
-# ===================================================================
-class TestPutVectors:
-    def _make_vectors(self):
-        return [
-            {
-                "key": "vec-001",
-                "data": {"float32": [0.1] * DIMENSION},
-                "metadata": {"category": "electronics", "price": 50},
-            }
-        ]
+@pytest.mark.parametrize("error_code", [None, "TestException", "ValidationException"])
+def test_put_vectors(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_put_vectors(BUCKET_NAME, INDEX_NAME, VECTORS, error_code=error_code)
 
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        vectors = self._make_vectors()
-        stubber.add_response(
-            "put_vectors",
-            {},
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "vectors": vectors,
-            },
-        )
-        wrapper.put_vectors(VECTOR_BUCKET_NAME, INDEX_NAME, vectors)
-        stubber.assert_no_pending_responses()
-
-    def test_validation_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        vectors = self._make_vectors()
-        stubber.add_client_error(
-            "put_vectors",
-            service_error_code="ValidationException",
-            service_message="Dimension mismatch.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "vectors": vectors,
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.put_vectors(VECTOR_BUCKET_NAME, INDEX_NAME, vectors)
-        assert exc_info.value.response["Error"]["Code"] == "ValidationException"
+    if error_code is None:
+        wrapper.put_vectors(BUCKET_NAME, INDEX_NAME, VECTORS)
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.put_vectors(BUCKET_NAME, INDEX_NAME, VECTORS)
+        assert_error(exc_info, error_code)
 
 
-# ===================================================================
-# QueryVectors
-# ===================================================================
-class TestQueryVectors:
-    QUERY_VECTOR = {"float32": [0.5] * DIMENSION}
+@pytest.mark.parametrize("error_code", [None, "TestException", "ValidationException"])
+def test_query_vectors(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    results = [
+        {
+            "key": "product-001",
+            "distance": 0.05,
+            "metadata": {"category": "electronics", "price": 79.99},
+        }
+    ]
+    stubber.stub_query_vectors(
+        BUCKET_NAME,
+        INDEX_NAME,
+        QUERY_VECTOR,
+        5,
+        results,
+        filter_expression=FILTER,
+        query_mode="ENHANCED",
+        return_metadata=True,
+        return_distance=True,
+        error_code=error_code,
+    )
 
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "query_vectors",
-            {
-                "vectors": [
-                    {"key": "vec-001", "distance": 0.123},
-                ],
-                "distanceMetric": DISTANCE_METRIC,
-            },
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "queryVector": self.QUERY_VECTOR,
-                "topK": 5,
-                "returnMetadata": True,
-                "returnDistance": True,
-            },
-        )
-        results = wrapper.query_vectors(
-            vector_bucket_name=VECTOR_BUCKET_NAME,
-            index_name=INDEX_NAME,
-            query_vector=self.QUERY_VECTOR,
-            top_k=5,
-            return_metadata=True,
-            return_distance=True,
-        )
-        assert len(results) == 1
-        assert results[0]["key"] == "vec-001"
-        stubber.assert_no_pending_responses()
-
-    def test_with_filter_and_query_mode(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        filter_expr = {"category": {"$eq": "electronics"}}
-        stubber.add_response(
-            "query_vectors",
-            {
-                "vectors": [{"key": "vec-002", "distance": 0.456}],
-                "distanceMetric": DISTANCE_METRIC,
-            },
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "queryVector": self.QUERY_VECTOR,
-                "topK": 3,
-                "returnMetadata": False,
-                "returnDistance": False,
-                "filter": filter_expr,
-                "queryMode": "ENHANCED",
-            },
-        )
-        results = wrapper.query_vectors(
-            vector_bucket_name=VECTOR_BUCKET_NAME,
-            index_name=INDEX_NAME,
-            query_vector=self.QUERY_VECTOR,
-            top_k=3,
-            filter_expression=filter_expr,
-            query_mode="ENHANCED",
-        )
-        assert len(results) == 1
-        stubber.assert_no_pending_responses()
-
-    def test_validation_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "query_vectors",
-            service_error_code="ValidationException",
-            service_message="Query vector dimension mismatch.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "queryVector": self.QUERY_VECTOR,
-                "topK": 5,
-                "returnMetadata": False,
-                "returnDistance": False,
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.query_vectors(
-                vector_bucket_name=VECTOR_BUCKET_NAME,
-                index_name=INDEX_NAME,
-                query_vector=self.QUERY_VECTOR,
-                top_k=5,
-            )
-        assert exc_info.value.response["Error"]["Code"] == "ValidationException"
+    kwargs = dict(
+        vector_bucket_name=BUCKET_NAME,
+        index_name=INDEX_NAME,
+        query_vector=QUERY_VECTOR,
+        top_k=5,
+        filter_expression=FILTER,
+        query_mode="ENHANCED",
+        return_metadata=True,
+        return_distance=True,
+    )
+    if error_code is None:
+        assert wrapper.query_vectors(**kwargs) == results
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.query_vectors(**kwargs)
+        assert_error(exc_info, error_code)
 
 
-# ===================================================================
-# UpdateIndexMode
-# ===================================================================
-class TestUpdateIndexMode:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "update_index_mode",
-            {},
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "indexMode": "ENHANCED",
-            },
-        )
-        wrapper.update_index_mode(VECTOR_BUCKET_NAME, INDEX_NAME, "ENHANCED")
-        stubber.assert_no_pending_responses()
+def test_query_vectors_without_optional_params(wrapper_and_stubber):
+    wrapper, stubber = wrapper_and_stubber
+    results = [{"key": "product-001"}]
+    stubber.stub_query_vectors(BUCKET_NAME, INDEX_NAME, QUERY_VECTOR, 3, results)
 
-    def test_not_found_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "update_index_mode",
-            service_error_code="NotFoundException",
-            service_message="Index not found.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-                "indexMode": "ENHANCED",
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.update_index_mode(VECTOR_BUCKET_NAME, INDEX_NAME, "ENHANCED")
-        assert exc_info.value.response["Error"]["Code"] == "NotFoundException"
+    assert wrapper.query_vectors(BUCKET_NAME, INDEX_NAME, QUERY_VECTOR, 3) == results
 
 
-# ===================================================================
-# DeleteIndex
-# ===================================================================
-class TestDeleteIndex:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "delete_index",
-            {},
-            {
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-            },
-        )
-        wrapper.delete_index(VECTOR_BUCKET_NAME, INDEX_NAME)
-        stubber.assert_no_pending_responses()
+def test_query_vectors_pagination(wrapper_and_stubber):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_query_vectors(
+        BUCKET_NAME,
+        INDEX_NAME,
+        QUERY_VECTOR,
+        10,
+        [{"key": "product-001"}],
+        next_token="token-2",
+    )
+    stubber.stub_query_vectors(
+        BUCKET_NAME,
+        INDEX_NAME,
+        QUERY_VECTOR,
+        10,
+        [{"key": "product-002"}],
+        request_token="token-2",
+    )
 
-    def test_not_found_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "delete_index",
-            service_error_code="NotFoundException",
-            service_message="Index not found.",
-            expected_params={
-                "vectorBucketName": VECTOR_BUCKET_NAME,
-                "indexName": INDEX_NAME,
-            },
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.delete_index(VECTOR_BUCKET_NAME, INDEX_NAME)
-        assert exc_info.value.response["Error"]["Code"] == "NotFoundException"
+    results = wrapper.query_vectors(BUCKET_NAME, INDEX_NAME, QUERY_VECTOR, 10)
+
+    assert [r["key"] for r in results] == ["product-001", "product-002"]
 
 
-# ===================================================================
-# DeleteVectorBucket
-# ===================================================================
-class TestDeleteVectorBucket:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "delete_vector_bucket",
-            {},
-            {"vectorBucketName": VECTOR_BUCKET_NAME},
-        )
-        wrapper.delete_vector_bucket(VECTOR_BUCKET_NAME)
-        stubber.assert_no_pending_responses()
+@pytest.mark.parametrize("error_code", [None, "TestException", "NotFoundException"])
+def test_update_index_mode(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_update_index_mode(
+        BUCKET_NAME, INDEX_NAME, "ENHANCED", error_code=error_code
+    )
 
-    def test_not_found_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "delete_vector_bucket",
-            service_error_code="NotFoundException",
-            service_message="Bucket not found.",
-            expected_params={"vectorBucketName": VECTOR_BUCKET_NAME},
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.delete_vector_bucket(VECTOR_BUCKET_NAME)
-        assert exc_info.value.response["Error"]["Code"] == "NotFoundException"
+    if error_code is None:
+        wrapper.update_index_mode(BUCKET_NAME, INDEX_NAME, "ENHANCED")
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.update_index_mode(BUCKET_NAME, INDEX_NAME, "ENHANCED")
+        assert_error(exc_info, error_code)
 
 
-# ===================================================================
-# ListVectorBuckets (used by wrapper but no snippet tag — helper)
-# ===================================================================
-class TestListVectorBuckets:
-    def test_success(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_response(
-            "list_vector_buckets",
-            {
-                "vectorBuckets": [
-                    {
-                        "vectorBucketName": VECTOR_BUCKET_NAME,
-                        "vectorBucketArn": VECTOR_BUCKET_ARN,
-                        "creationTime": CREATION_TIME,
-                    }
-                ],
-            },
-            {},
-        )
-        result = wrapper.list_vector_buckets()
-        assert len(result) == 1
-        assert result[0]["vectorBucketName"] == VECTOR_BUCKET_NAME
-        stubber.assert_no_pending_responses()
+@pytest.mark.parametrize("error_code", [None, "TestException", "NotFoundException"])
+def test_delete_index(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_delete_index(BUCKET_NAME, INDEX_NAME, error_code=error_code)
 
-    def test_success_with_pagination(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        # Page 1
-        stubber.add_response(
-            "list_vector_buckets",
-            {
-                "vectorBuckets": [
-                    {
-                        "vectorBucketName": "bucket-page-1",
-                        "vectorBucketArn": VECTOR_BUCKET_ARN,
-                        "creationTime": CREATION_TIME,
-                    }
-                ],
-                "nextToken": "token-page-2",
-            },
-            {},
-        )
-        # Page 2
-        stubber.add_response(
-            "list_vector_buckets",
-            {
-                "vectorBuckets": [
-                    {
-                        "vectorBucketName": "bucket-page-2",
-                        "vectorBucketArn": VECTOR_BUCKET_ARN,
-                        "creationTime": CREATION_TIME,
-                    }
-                ],
-            },
-            {"nextToken": "token-page-2"},
-        )
-        result = wrapper.list_vector_buckets()
-        assert len(result) == 2
-        stubber.assert_no_pending_responses()
+    if error_code is None:
+        wrapper.delete_index(BUCKET_NAME, INDEX_NAME)
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.delete_index(BUCKET_NAME, INDEX_NAME)
+        assert_error(exc_info, error_code)
 
-    def test_error(self, wrapper_and_stubber):
-        wrapper, stubber = wrapper_and_stubber
-        stubber.add_client_error(
-            "list_vector_buckets",
-            service_error_code="AccessDeniedException",
-            service_message="Access denied.",
-            expected_params={},
-        )
-        with pytest.raises(Exception) as exc_info:
-            wrapper.list_vector_buckets()
-        assert exc_info.value.response["Error"]["Code"] == "AccessDeniedException"
+
+@pytest.mark.parametrize("error_code", [None, "TestException", "NotFoundException"])
+def test_delete_vector_bucket(wrapper_and_stubber, error_code):
+    wrapper, stubber = wrapper_and_stubber
+    stubber.stub_delete_vector_bucket(BUCKET_NAME, error_code=error_code)
+
+    if error_code is None:
+        wrapper.delete_vector_bucket(BUCKET_NAME)
+    else:
+        with pytest.raises(ClientError) as exc_info:
+            wrapper.delete_vector_bucket(BUCKET_NAME)
+        assert_error(exc_info, error_code)

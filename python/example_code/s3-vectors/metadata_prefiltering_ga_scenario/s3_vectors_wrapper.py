@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 class S3VectorsWrapper:
     """Encapsulates Amazon S3 Vectors operations."""
 
-    def __init__(self, s3vectors_client: boto3.client):
+    def __init__(self, s3vectors_client: Any):
         """
         Initializes the S3VectorsWrapper with an S3 Vectors client.
 
@@ -50,7 +50,9 @@ class S3VectorsWrapper:
                 vectorBucketName=vector_bucket_name
             )
             vector_bucket_arn = response["vectorBucketArn"]
-            logger.info("Created vector bucket '%s': %s", vector_bucket_name, vector_bucket_arn)
+            logger.info(
+                "Created vector bucket '%s': %s", vector_bucket_name, vector_bucket_arn
+            )
             return vector_bucket_arn
         except ClientError as err:
             if err.response["Error"]["Code"] == "ConflictException":
@@ -293,6 +295,8 @@ class S3VectorsWrapper:
                 params["filter"] = filter_expression
             if query_mode is not None:
                 params["queryMode"] = query_mode
+            # Results are normally limited by top_k and fit in one page. The loop
+            # follows nextToken in case the service paginates a large top_k.
             all_results = list()
             while True:
                 response = self.client.query_vectors(**params)
@@ -378,7 +382,9 @@ class S3VectorsWrapper:
                 vectorBucketName=vector_bucket_name,
                 indexName=index_name,
             )
-            logger.info("Deleted index '%s' from bucket '%s'.", index_name, vector_bucket_name)
+            logger.info(
+                "Deleted index '%s' from bucket '%s'.", index_name, vector_bucket_name
+            )
         except ClientError as err:
             if err.response["Error"]["Code"] == "NotFoundException":
                 logger.error(
@@ -406,9 +412,7 @@ class S3VectorsWrapper:
             another service error occurs.
         """
         try:
-            self.client.delete_vector_bucket(
-                vectorBucketName=vector_bucket_name
-            )
+            self.client.delete_vector_bucket(vectorBucketName=vector_bucket_name)
             logger.info("Deleted vector bucket '%s'.", vector_bucket_name)
         except ClientError as err:
             if err.response["Error"]["Code"] == "NotFoundException":
@@ -425,32 +429,3 @@ class S3VectorsWrapper:
             raise
 
     # snippet-end:[python.example_code.s3vectors.DeleteVectorBucket]
-
-    def list_vector_buckets(self, max_results: Optional[int] = None) -> list:
-        """
-        Lists all vector buckets owned by the caller.
-
-        :param max_results: Maximum number of buckets per page.
-        :return: A list of vector bucket summary dicts.
-        :raises ClientError: If access is denied or another service error occurs.
-        """
-        try:
-            params = dict()
-            if max_results is not None:
-                params["maxResults"] = max_results
-            all_buckets = list()
-            while True:
-                response = self.client.list_vector_buckets(**params)
-                all_buckets.extend(response.get("vectorBuckets", list()))
-                next_token = response.get("nextToken")
-                if not next_token:
-                    break
-                params["nextToken"] = next_token
-            logger.info("Listed %d vector bucket(s).", len(all_buckets))
-            return all_buckets
-        except ClientError as err:
-            logger.error(
-                "Error listing vector buckets: %s",
-                err.response["Error"]["Message"],
-            )
-            raise

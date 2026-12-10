@@ -20,7 +20,6 @@ emphasis on the metadata prefiltering capability (ENHANCED index mode):
 # snippet-start:[python.example_code.s3vectors.MetadataPrefilteringScenario]
 import logging
 import random
-import sys
 
 import boto3
 from botocore.exceptions import ClientError
@@ -37,59 +36,67 @@ DISTANCE_METRIC = "cosine"
 DATA_TYPE = "float32"
 NON_FILTERABLE_KEYS = ["description"]
 
-# Sample product vectors with metadata
-SAMPLE_VECTORS = [
-    {
-        "key": "product-001",
-        "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
-        "metadata": {
-            "category": "electronics",
-            "price": 79.99,
-            "inStock": True,
-            "description": "Wireless Bluetooth earbuds with noise cancellation",
+
+# Sample product vectors with metadata are built by build_sample_vectors().
+def build_sample_vectors() -> list:
+    """
+    Builds sample product vectors with metadata. Each call generates new random
+    vector data, so every run of the scenario uses different vectors.
+
+    :return: A list of vector dicts with key, data, and metadata.
+    """
+    return [
+        {
+            "key": "product-001",
+            "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
+            "metadata": {
+                "category": "electronics",
+                "price": 79.99,
+                "inStock": True,
+                "description": "Wireless Bluetooth earbuds with noise cancellation",
+            },
         },
-    },
-    {
-        "key": "product-002",
-        "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
-        "metadata": {
-            "category": "electronics",
-            "price": 149.99,
-            "inStock": True,
-            "description": "Smart fitness tracker with heart rate monitor",
+        {
+            "key": "product-002",
+            "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
+            "metadata": {
+                "category": "electronics",
+                "price": 149.99,
+                "inStock": True,
+                "description": "Smart fitness tracker with heart rate monitor",
+            },
         },
-    },
-    {
-        "key": "product-003",
-        "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
-        "metadata": {
-            "category": "clothing",
-            "price": 45.00,
-            "inStock": False,
-            "description": "Lightweight running jacket",
+        {
+            "key": "product-003",
+            "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
+            "metadata": {
+                "category": "clothing",
+                "price": 45.00,
+                "inStock": False,
+                "description": "Lightweight running jacket",
+            },
         },
-    },
-    {
-        "key": "product-004",
-        "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
-        "metadata": {
-            "category": "books",
-            "price": 24.99,
-            "inStock": True,
-            "description": "Introduction to machine learning textbook",
+        {
+            "key": "product-004",
+            "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
+            "metadata": {
+                "category": "books",
+                "price": 24.99,
+                "inStock": True,
+                "description": "Introduction to machine learning textbook",
+            },
         },
-    },
-    {
-        "key": "product-005",
-        "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
-        "metadata": {
-            "category": "electronics",
-            "price": 299.99,
-            "inStock": True,
-            "description": "Portable wireless speaker with surround sound",
+        {
+            "key": "product-005",
+            "data": {"float32": [random.uniform(0.01, 1.0) for _ in range(DIMENSION)]},
+            "metadata": {
+                "category": "electronics",
+                "price": 299.99,
+                "inStock": True,
+                "description": "Portable wireless speaker with surround sound",
+            },
         },
-    },
-]
+    ]
 
 
 class MetadataPrefilteringScenario:
@@ -123,9 +130,7 @@ class MetadataPrefilteringScenario:
             # ------------------------------------------------------------------
             # Step 2: Set the bucket default index mode to ENHANCED
             # ------------------------------------------------------------------
-            print(
-                "\nStep 2: Setting bucket default index mode to ENHANCED..."
-            )
+            print("\nStep 2: Setting bucket default index mode to ENHANCED...")
             self.wrapper.put_vector_bucket_default_index_mode(
                 vector_bucket_name, "ENHANCED"
             )
@@ -158,19 +163,20 @@ class MetadataPrefilteringScenario:
             print("  Data type      : %s" % index_info.get("dataType"))
             print("  Index mode     : %s" % index_info.get("indexMode"))
             assert index_info.get("dimension") == DIMENSION, "Dimension mismatch!"
-            assert index_info.get("distanceMetric") == DISTANCE_METRIC, "Metric mismatch!"
+            assert (
+                index_info.get("distanceMetric") == DISTANCE_METRIC
+            ), "Metric mismatch!"
             print("  Configuration verified ✓")
 
             # ------------------------------------------------------------------
             # Step 5: Add vectors with metadata
             # ------------------------------------------------------------------
+            sample_vectors = build_sample_vectors()
             print(
                 "\nStep 5: Inserting %d sample vectors with metadata..."
-                % len(SAMPLE_VECTORS)
+                % len(sample_vectors)
             )
-            self.wrapper.put_vectors(
-                vector_bucket_name, index_name, SAMPLE_VECTORS
-            )
+            self.wrapper.put_vectors(vector_bucket_name, index_name, sample_vectors)
             print("  Vectors inserted successfully.")
 
             # ------------------------------------------------------------------
@@ -207,12 +213,14 @@ class MetadataPrefilteringScenario:
             # ------------------------------------------------------------------
             # Step 7: Demonstrate UpdateIndexMode (upgrade to ENHANCED)
             # ------------------------------------------------------------------
+            # The index already inherited ENHANCED from the bucket default, so this
+            # call does not change its state. It demonstrates the API, which you
+            # would use to upgrade an index created in CLASSIC mode.
             print(
                 "\nStep 7: Demonstrating UpdateIndexMode — setting index to ENHANCED..."
+                "\n  (The index is already ENHANCED, so this call demonstrates the API.)"
             )
-            self.wrapper.update_index_mode(
-                vector_bucket_name, index_name, "ENHANCED"
-            )
+            self.wrapper.update_index_mode(vector_bucket_name, index_name, "ENHANCED")
             print("  Index mode updated to ENHANCED.")
 
         finally:

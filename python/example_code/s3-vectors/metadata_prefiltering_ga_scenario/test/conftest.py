@@ -2,11 +2,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Pytest configuration for S3 Vectors metadata prefiltering scenario tests.
-Adds the parent folder to sys.path so the example modules can be imported.
+Contains common test fixtures used to run unit tests.
 """
 
-import sys
 import os
+import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+script_dir = os.path.dirname(os.path.abspath(__file__))
+
+# Add the example folder so the wrapper and scenario modules can be imported.
+sys.path.append(os.path.dirname(script_dir))
+
+# Add the python folder so test_tools can be found without extra setup.
+sys.path.append(os.path.join(script_dir, "../../../.."))
+
+from test_tools.fixtures.common import *

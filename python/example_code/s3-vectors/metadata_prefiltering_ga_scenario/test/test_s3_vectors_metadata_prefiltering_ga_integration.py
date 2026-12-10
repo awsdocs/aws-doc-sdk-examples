@@ -7,11 +7,6 @@ Runs the full scenario against real AWS with cleanup in try/finally.
 Marked @pytest.mark.integ — only runs after merge, not in pre-PR checks.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import random
 
 import boto3

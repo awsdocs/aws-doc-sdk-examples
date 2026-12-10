@@ -2,101 +2,72 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Unit tests for the Hello S3 Vectors program using botocore.stub.Stubber.
-Every AWS call is stubbed.
+Unit tests for s3_vectors_hello.py.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from datetime import datetime, timezone
-from unittest.mock import patch
 
 import boto3
+from botocore.exceptions import ClientError
 import pytest
-from botocore.stub import Stubber
 
-VECTOR_BUCKET_NAME = "my-test-bucket"
-VECTOR_BUCKET_ARN = "arn:aws:s3vectors:us-east-1:123456789012:vector-bucket/my-test-bucket"
+from s3_vectors_hello import hello_s3_vectors
+
+BUCKET_NAME = "test-vector-bucket"
+BUCKET_ARN = "arn:aws:s3vectors:us-east-1:123456789012:bucket/test-vector-bucket"
 CREATION_TIME = datetime(2026, 9, 30, 12, 0, 0, tzinfo=timezone.utc)
 
 
-class TestHelloS3Vectors:
-    def test_hello_lists_buckets(self, capsys):
-        """Test that hello_s3_vectors lists buckets successfully."""
-        client = boto3.client("s3vectors", region_name="us-east-1")
-        stubber = Stubber(client)
-        stubber.add_response(
-            "list_vector_buckets",
-            {
-                "vectorBuckets": [
-                    {
-                        "vectorBucketName": VECTOR_BUCKET_NAME,
-                        "vectorBucketArn": VECTOR_BUCKET_ARN,
-                        "creationTime": CREATION_TIME,
-                    }
-                ],
-            },
-            {},
-        )
-        stubber.activate()
+def make_bucket(name, arn=BUCKET_ARN):
+    return {
+        "vectorBucketName": name,
+        "vectorBucketArn": arn,
+        "creationTime": CREATION_TIME,
+    }
 
-        with patch("s3_vectors_hello.boto3") as mock_boto3:
-            mock_boto3.client.return_value = client
-            from s3_vectors_hello import hello_s3_vectors
 
-            hello_s3_vectors()
+def test_hello_lists_buckets(make_stubber, capsys):
+    client = boto3.client("s3vectors")
+    stubber = make_stubber(client)
+    stubber.stub_list_vector_buckets([make_bucket(BUCKET_NAME)])
 
-        captured = capsys.readouterr()
-        assert "1 vector bucket(s)" in captured.out
-        assert VECTOR_BUCKET_NAME in captured.out
-        stubber.assert_no_pending_responses()
-        stubber.deactivate()
+    hello_s3_vectors(client)
 
-    def test_hello_no_buckets(self, capsys):
-        """Test hello_s3_vectors output when no buckets exist."""
-        client = boto3.client("s3vectors", region_name="us-east-1")
-        stubber = Stubber(client)
-        stubber.add_response(
-            "list_vector_buckets",
-            {"vectorBuckets": []},
-            {},
-        )
-        stubber.activate()
+    out = capsys.readouterr().out
+    assert "1 vector bucket(s)" in out
+    assert BUCKET_NAME in out
 
-        with patch("s3_vectors_hello.boto3") as mock_boto3:
-            mock_boto3.client.return_value = client
-            from s3_vectors_hello import hello_s3_vectors
 
-            hello_s3_vectors()
+def test_hello_no_buckets(make_stubber, capsys):
+    client = boto3.client("s3vectors")
+    stubber = make_stubber(client)
+    stubber.stub_list_vector_buckets([])
 
-        captured = capsys.readouterr()
-        assert "0 vector bucket(s)" in captured.out
-        assert "No vector buckets found" in captured.out
-        stubber.assert_no_pending_responses()
-        stubber.deactivate()
+    hello_s3_vectors(client)
 
-    def test_hello_access_denied(self):
-        """Test that hello_s3_vectors raises on access denial."""
-        client = boto3.client("s3vectors", region_name="us-east-1")
-        stubber = Stubber(client)
-        stubber.add_client_error(
-            "list_vector_buckets",
-            service_error_code="AccessDeniedException",
-            service_message="Access denied.",
-            expected_params={},
-        )
-        stubber.activate()
+    out = capsys.readouterr().out
+    assert "0 vector bucket(s)" in out
+    assert "No vector buckets found" in out
 
-        with patch("s3_vectors_hello.boto3") as mock_boto3:
-            mock_boto3.client.return_value = client
-            from s3_vectors_hello import hello_s3_vectors
 
-            with pytest.raises(Exception) as exc_info:
-                hello_s3_vectors()
-            assert exc_info.value.response["Error"]["Code"] == "AccessDeniedException"
+def test_hello_pagination(make_stubber, capsys):
+    client = boto3.client("s3vectors")
+    stubber = make_stubber(client)
+    stubber.stub_list_vector_buckets([make_bucket("bucket-1")], next_token="token-2")
+    stubber.stub_list_vector_buckets([make_bucket("bucket-2")], request_token="token-2")
 
-        stubber.assert_no_pending_responses()
-        stubber.deactivate()
+    hello_s3_vectors(client)
+
+    out = capsys.readouterr().out
+    assert "2 vector bucket(s)" in out
+    assert "bucket-1" in out and "bucket-2" in out
+
+
+def test_hello_error(make_stubber):
+    client = boto3.client("s3vectors")
+    stubber = make_stubber(client)
+    stubber.stub_list_vector_buckets([], error_code="AccessDeniedException")
+
+    with pytest.raises(ClientError) as exc_info:
+        hello_s3_vectors(client)
+    assert exc_info.value.response["Error"]["Code"] == "AccessDeniedException"
