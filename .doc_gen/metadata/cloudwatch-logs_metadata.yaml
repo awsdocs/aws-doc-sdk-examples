@@ -597,7 +597,7 @@ cloudwatch-logs_Scenario_AccountRetention:
             - description: Run an interactive scenario demonstrating account-level retention policies.
               snippet_tags:
                 - python.example_code.cloudwatch-logs.AccountRetentionScenario
-            - description: Create a class that wraps CloudWatch Logs operations.
+            - description: Create a class that wraps &CWL; operations.
               snippet_tags:
                 - python.example_code.cloudwatch-logs.CloudWatchLogsWrapper.decl
   services:
