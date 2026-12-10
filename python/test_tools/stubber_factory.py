@@ -59,6 +59,7 @@ from test_tools.rekognition_stubber import RekognitionStubber
 from test_tools.route53_stubber import Route53Stubber
 from test_tools.s3_stubber import S3Stubber
 from test_tools.s3control_stubber import S3ControlStubber
+from test_tools.s3vectors_stubber import S3VectorsStubber
 from test_tools.secretsmanager_stubber import SecretsManagerStubber
 from test_tools.ses_stubber import SesStubber
 from test_tools.sesv2_stubber import Sesv2Stubber
@@ -197,6 +198,8 @@ def stubber_factory(service_name):
         return S3Stubber
     elif service_name == "s3control":
         return S3ControlStubber
+    elif service_name == "s3vectors":
+        return S3VectorsStubber
     elif service_name == "scheduler":
         return SchedulerStubber
     elif service_name == "secretsmanager":
