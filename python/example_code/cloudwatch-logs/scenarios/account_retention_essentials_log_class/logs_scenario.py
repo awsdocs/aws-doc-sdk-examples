@@ -93,10 +93,10 @@ class AccountRetentionScenario:
 
         # 2. Create an Essentials log group.
         print(f"Creating Essentials log group '{ESSENTIALS_LOG_GROUP}'...")
-        self.wrapper.create_log_group(ESSENTIALS_LOG_GROUP, "INFREQUENT_ACCESS")
+        self.wrapper.create_log_group(ESSENTIALS_LOG_GROUP, "ESSENTIALS")
         print(
-            "  The Essentials (Infrequent Access) log class provides lower ingestion"
-            " costs for logs that are accessed infrequently."
+            "  The Essentials log class provides lower ingestion costs for logs"
+            " that do not need the full set of Standard class features."
         )
 
         # 3. Create a log stream and put sample log events.

@@ -56,7 +56,7 @@ def fixture_stubbed_wrapper(make_stubber):
     return CloudWatchLogsWrapper(client), stubber
 
 
-@pytest.mark.parametrize("log_group_class", [None, "STANDARD", "INFREQUENT_ACCESS"])
+@pytest.mark.parametrize("log_group_class", [None, "STANDARD", "ESSENTIALS"])
 @pytest.mark.parametrize("error_code", [None, "ResourceAlreadyExistsException"])
 def test_create_log_group(stubbed_wrapper, log_group_class, error_code):
     wrapper, stubber = stubbed_wrapper

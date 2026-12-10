@@ -51,7 +51,7 @@ class CloudWatchLogsWrapper:
         Creates a CloudWatch Logs log group.
 
         :param log_group_name: The name of the log group.
-        :param log_group_class: The class of the log group (STANDARD or INFREQUENT_ACCESS).
+        :param log_group_class: The class of the log group (for example, STANDARD or ESSENTIALS).
         :raises ClientError: If the API call fails.
         """
         try:
