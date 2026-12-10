@@ -4179,7 +4179,7 @@ s3-vectors_Scenario_MetadataPrefiltering:
     - Perform similarity searches with metadata filters using ENHANCED mode for higher recall.
     - Upgrade an existing index to ENHANCED mode using UpdateIndexMode.
     - Clean up all resources.
-  category: Basics
+  category: Scenarios
   languages:
     Python:
       versions:
