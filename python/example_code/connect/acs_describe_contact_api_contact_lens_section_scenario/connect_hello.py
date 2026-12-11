@@ -27,9 +27,9 @@ def hello_connect() -> None:
 
     try:
         paginator = connect_client.get_paginator("list_instances")
-        instances = list()
+        instances = []
         for page in paginator.paginate():
-            instances.extend(page.get("InstanceSummaryList", list()))
+            instances.extend(page.get("InstanceSummaryList", []))
 
         print("Hello, Amazon Connect! Let's list your instances:\n")
         if not instances:
