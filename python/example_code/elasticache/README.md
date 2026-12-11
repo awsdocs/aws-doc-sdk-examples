@@ -34,13 +34,6 @@ python -m pip install -r requirements.txt
 <!--custom.prerequisites.start-->
 <!--custom.prerequisites.end-->
 
-### Basics
-
-Code examples that show you how to perform the essential operations within a service.
-
-- [Serverless Public Endpoint scenario](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_scenario.py)
-
-
 ### Single actions
 
 Code excerpts that show you how to call individual service functions.
@@ -48,6 +41,13 @@ Code excerpts that show you how to call individual service functions.
 - [CreateServerlessCache](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L46)
 - [DeleteServerlessCache](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L135)
 - [DescribeServerlessCaches](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L100)
+
+### Scenarios
+
+Code examples that show you how to accomplish a specific task by calling multiple
+functions within the same service.
+
+- [Serverless Public Endpoint scenario](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_scenario.py)
 
 
 <!--custom.examples.start-->
@@ -62,6 +62,7 @@ Code excerpts that show you how to call individual service functions.
 <!--custom.instructions.end-->
 
 
+
 #### Serverless Public Endpoint scenario
 
 This example shows you how to do the following:
@@ -72,8 +73,8 @@ This example shows you how to do the following:
 - Display connection information for the public endpoint.
 - Delete the serverless cache.
 
-<!--custom.basic_prereqs.elasticache_Scenario_ServerlessPublicEndpoint.start-->
-<!--custom.basic_prereqs.elasticache_Scenario_ServerlessPublicEndpoint.end-->
+<!--custom.scenario_prereqs.elasticache_Scenario_ServerlessPublicEndpoint.start-->
+<!--custom.scenario_prereqs.elasticache_Scenario_ServerlessPublicEndpoint.end-->
 
 Start the example by running the following at a command prompt:
 
@@ -82,9 +83,8 @@ python serverless_public_endpoint_scenario/elasticache_serverless_public_endpoin
 ```
 
 
-<!--custom.basics.elasticache_Scenario_ServerlessPublicEndpoint.start-->
-<!--custom.basics.elasticache_Scenario_ServerlessPublicEndpoint.end-->
-
+<!--custom.scenarios.elasticache_Scenario_ServerlessPublicEndpoint.start-->
+<!--custom.scenarios.elasticache_Scenario_ServerlessPublicEndpoint.end-->
 
 ### Tests
 
