@@ -23,9 +23,7 @@ No cleanup is required because DescribeContact is a read-only GET operation.
 """
 
 import logging
-import sys
 
-import boto3
 from botocore.exceptions import ClientError
 
 from connect_wrapper import ConnectWrapper
@@ -186,14 +184,14 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
     print("-" * 72)
 
     redaction = ConnectWrapper.inspect_redaction_configuration(config)
-    print(f"\n  Behavior  : {redaction.get('Behavior', 'N/A')}")
-    print(f"  Policy    : {redaction.get('Policy', 'N/A')}")
+    print(f"\n  Behavior  : {redaction.get('Behavior') or 'N/A'}")
+    print(f"  Policy    : {redaction.get('Policy') or 'N/A'}")
     entities = redaction.get("Entities", list())
     if entities:
         print(f"  Entities  : {', '.join(entities)}")
     else:
         print("  Entities  : None specified")
-    print(f"  Mask Mode : {redaction.get('MaskMode', 'N/A')}")
+    print(f"  Mask Mode : {redaction.get('MaskMode') or 'N/A'}")
 
     # ---- Step 7: Inspect sentiment configuration ----
     print()
@@ -202,7 +200,7 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
     print("-" * 72)
 
     sentiment = ConnectWrapper.inspect_sentiment_configuration(config)
-    print(f"\n  Behavior : {sentiment.get('Behavior', 'N/A')}")
+    print(f"\n  Behavior : {sentiment.get('Behavior') or 'N/A'}")
 
     # ---- Step 8: Inspect summary configuration ----
     print()
@@ -238,12 +236,11 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
     print(f"  Contact ID         : {contact.get('Id', 'N/A')}")
     print(f"  Analytics Enabled  : {enabled}")
     print(f"  Language Locale    : {locale if locale else 'Not set'}")
-    print(f"  Redaction Behavior : {redaction.get('Behavior', 'N/A')}")
-    print(f"  Redaction Policy   : {redaction.get('Policy', 'N/A')}")
-    print(f"  Sentiment Behavior : {sentiment.get('Behavior', 'N/A')}")
+    print(f"  Redaction Behavior : {redaction.get('Behavior') or 'N/A'}")
+    print(f"  Redaction Policy   : {redaction.get('Policy') or 'N/A'}")
+    print(f"  Sentiment Behavior : {sentiment.get('Behavior') or 'N/A'}")
     print(
-        f"  Summary Modes      : "
-        f"{', '.join(modes) if modes else 'None configured'}"
+        f"  Summary Modes      : " f"{', '.join(modes) if modes else 'None configured'}"
     )
     print(
         f"  Analytics Modes    : "
