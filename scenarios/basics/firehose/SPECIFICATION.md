@@ -72,5 +72,4 @@ SDK code examples include basic exception handling. The table below describes th
 
 | action / scenario | metadata file | metadata key |
 | - | - | - |
-| `ListDeliveryStreams` | firehose_metadata.yaml | firehose_ListDeliveryStreams |
 | `Firehose Hello` | firehose_metadata.yaml | firehose_Hello |
