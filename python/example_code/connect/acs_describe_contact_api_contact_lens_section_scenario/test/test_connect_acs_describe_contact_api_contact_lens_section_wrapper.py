@@ -6,11 +6,6 @@ Unit tests for the ConnectWrapper class using botocore.stub.Stubber.
 Every AWS call is stubbed; no real AWS credentials are needed.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from datetime import datetime, timezone
 
 import boto3
@@ -169,10 +164,7 @@ class TestDescribeContactError:
         with pytest.raises(Exception) as exc_info:
             wrapper.describe_contact(INSTANCE_ID, CONTACT_ID)
 
-        assert (
-            exc_info.value.response["Error"]["Code"]
-            == "ResourceNotFoundException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
 
         stubber.deactivate()
 
@@ -221,10 +213,7 @@ class TestListInstancesError:
         with pytest.raises(Exception) as exc_info:
             wrapper.list_instances()
 
-        assert (
-            exc_info.value.response["Error"]["Code"]
-            == "InternalServiceException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "InternalServiceException"
 
         stubber.deactivate()
 
@@ -234,17 +223,13 @@ class TestListInstancesError:
 # ---------------------------------------------------------------------------
 class TestExtractAnalyticsConfiguration:
     def test_extracts_config_when_present(self):
-        contact = _make_describe_contact_response(include_contact_lens=True)[
-            "Contact"
-        ]
+        contact = _make_describe_contact_response(include_contact_lens=True)["Contact"]
         config = ConnectWrapper.extract_analytics_configuration(contact)
         assert config is not None
         assert config["Enabled"] is True
 
     def test_returns_none_when_no_contact_lens(self):
-        contact = _make_describe_contact_response(include_contact_lens=False)[
-            "Contact"
-        ]
+        contact = _make_describe_contact_response(include_contact_lens=False)["Contact"]
         config = ConnectWrapper.extract_analytics_configuration(contact)
         assert config is None
 
@@ -264,9 +249,7 @@ class TestExtractAnalyticsConfiguration:
 # ---------------------------------------------------------------------------
 class TestInspectHelpers:
     def _get_config(self):
-        contact = _make_describe_contact_response(include_contact_lens=True)[
-            "Contact"
-        ]
+        contact = _make_describe_contact_response(include_contact_lens=True)["Contact"]
         return ConnectWrapper.extract_analytics_configuration(contact)
 
     def test_inspect_language_configuration(self):

@@ -59,7 +59,7 @@ Code examples that show you how to perform the essential operations within a ser
 ### Actions
 _Actions_ are code excerpts from larger programs and must be run in context. While actions show you how to call individual service functions, you can see actions in context in their related scenarios.
 
-- [DescribeContact](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L46)
+- [DescribeContact](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L47)
 
 
 <!--custom.examples.start-->

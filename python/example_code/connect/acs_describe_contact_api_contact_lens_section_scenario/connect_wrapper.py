@@ -14,6 +14,7 @@ import logging
 from typing import Optional
 
 import boto3
+from botocore.client import BaseClient
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 class ConnectWrapper:
     """Encapsulates Amazon Connect operations."""
 
-    def __init__(self, connect_client: boto3.client) -> None:
+    def __init__(self, connect_client: BaseClient) -> None:
         """
         Initializes the ConnectWrapper with an Amazon Connect client.
 
@@ -59,7 +60,7 @@ class ConnectWrapper:
                 InstanceId=instance_id,
                 ContactId=contact_id,
             )
-            contact = response.get("Contact", dict())
+            contact = response.get("Contact", {})
             logger.info(
                 "Successfully described contact '%s' in instance '%s'.",
                 contact_id,
@@ -92,10 +93,10 @@ class ConnectWrapper:
         :return: A list of instance summary dictionaries.
         """
         try:
-            instances = list()
+            instances = []
             paginator = self.client.get_paginator("list_instances")
             for page in paginator.paginate():
-                instances.extend(page.get("InstanceSummaryList", list()))
+                instances.extend(page.get("InstanceSummaryList", []))
             logger.info("Found %d Connect instance(s).", len(instances))
             return instances
         except ClientError as err:
@@ -140,9 +141,9 @@ class ConnectWrapper:
         :param config: The analytics configuration dictionary.
         :return: A dictionary with language locale information.
         """
-        result = dict()
+        result = {}
         result["LanguageLocale"] = config.get("LanguageLocale", None)
-        result["LanguageLocales"] = config.get("LanguageLocales", list())
+        result["LanguageLocales"] = config.get("LanguageLocales", [])
         return result
 
     @staticmethod
@@ -153,11 +154,11 @@ class ConnectWrapper:
         :param config: The analytics configuration dictionary.
         :return: A dictionary with redaction settings.
         """
-        redaction = config.get("RedactionConfiguration", dict())
-        result = dict()
+        redaction = config.get("RedactionConfiguration", {})
+        result = {}
         result["Behavior"] = redaction.get("Behavior", None)
         result["Policy"] = redaction.get("Policy", None)
-        result["Entities"] = redaction.get("Entities", list())
+        result["Entities"] = redaction.get("Entities", [])
         result["MaskMode"] = redaction.get("MaskMode", None)
         return result
 
@@ -169,8 +170,8 @@ class ConnectWrapper:
         :param config: The analytics configuration dictionary.
         :return: A dictionary with sentiment settings.
         """
-        sentiment = config.get("SentimentConfiguration", dict())
-        result = dict()
+        sentiment = config.get("SentimentConfiguration", {})
+        result = {}
         result["Behavior"] = sentiment.get("Behavior", None)
         return result
 
@@ -182,9 +183,9 @@ class ConnectWrapper:
         :param config: The analytics configuration dictionary.
         :return: A dictionary with summary settings.
         """
-        summary = config.get("SummaryConfiguration", dict())
-        result = dict()
-        result["SummaryModes"] = summary.get("SummaryModes", list())
+        summary = config.get("SummaryConfiguration", {})
+        result = {}
+        result["SummaryModes"] = summary.get("SummaryModes", [])
         return result
 
     @staticmethod
@@ -195,9 +196,9 @@ class ConnectWrapper:
         :param config: The analytics configuration dictionary.
         :return: A dictionary with channel settings.
         """
-        channel = config.get("ChannelConfiguration", dict())
-        result = dict()
-        result["AnalyticsModes"] = channel.get("AnalyticsModes", list())
+        channel = config.get("ChannelConfiguration", {})
+        result = {}
+        result["AnalyticsModes"] = channel.get("AnalyticsModes", [])
         return result
 
     @staticmethod
