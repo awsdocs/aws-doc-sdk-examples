@@ -17,7 +17,6 @@ The scenario covers:
 """
 
 import logging
-import sys
 
 import boto3
 
@@ -26,6 +25,7 @@ from elasticache_serverless_public_endpoint_wrapper import ElastiCacheServerless
 logger = logging.getLogger(__name__)
 
 
+# snippet-start:[python.example_code.elasticache.Scenario_ServerlessPublicEndpoint]
 def run_scenario(wrapper: ElastiCacheServerlessWrapper, cache_name: str) -> None:
     """
     Runs the ElastiCache Serverless Public Endpoint scenario.
@@ -104,7 +104,9 @@ def cleanup(wrapper: ElastiCacheServerlessWrapper, cache_name: str) -> None:
         print(f"  Cache '{cache_name}' has been deleted.")
     except Exception as err:
         logger.error("Error during cleanup: %s", err)
-        print(f"  Error during cleanup: {err}")
+
+
+# snippet-end:[python.example_code.elasticache.Scenario_ServerlessPublicEndpoint]
 
 
 def main() -> None:

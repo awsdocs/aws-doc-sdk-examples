@@ -1,21 +1,4 @@
-elasticache_Hello:
-  title: Hello &ELC;
-  title_abbrev: Hello &ELC;
-  category: Hello
-  languages:
-    Python:
-      versions:
-        - sdk_version: 3
-          github: python/example_code/elasticache/serverless_public_endpoint_scenario
-          excerpts:
-            - description:
-              snippet_tags:
-                - python.example_code.elasticache.Hello
-  services:
-    elasticache: {DescribeServerlessCaches}
 elasticache_CreateServerlessCache:
-  title: Create an &AWSElastiCache; serverless cache
-  title_abbrev: Create a serverless cache
   languages:
     Python:
       versions:
@@ -28,8 +11,6 @@ elasticache_CreateServerlessCache:
   services:
     elasticache: {CreateServerlessCache}
 elasticache_DescribeServerlessCaches:
-  title: Describe &AWSElastiCache; serverless caches
-  title_abbrev: Describe serverless caches
   languages:
     Python:
       versions:
@@ -42,8 +23,6 @@ elasticache_DescribeServerlessCaches:
   services:
     elasticache: {DescribeServerlessCaches}
 elasticache_DeleteServerlessCache:
-  title: Delete an &AWSElastiCache; serverless cache
-  title_abbrev: Delete a serverless cache
   languages:
     Python:
       versions:
@@ -57,7 +36,7 @@ elasticache_DeleteServerlessCache:
     elasticache: {DeleteServerlessCache}
 elasticache_Scenario_ServerlessPublicEndpoint:
   description: "&ELClong; Serverless supports public endpoints for Valkey 9.0 or later, allowing internet-accessible serverless caches without VPC configuration. Setting the ConnectionType parameter to public eliminates the need for subnet and security group setup. All public endpoint connections require &IAMlong; (&IAM;) authentication and TLS 1.3."
-  title: Create and manage an &AWSElastiCache; Serverless cache with a public endpoint
+  title: Create and manage an &ELClong; Serverless cache with a public endpoint
   title_abbrev: Serverless Public Endpoint scenario
   category: Basics
   synopsis_list:
@@ -73,6 +52,9 @@ elasticache_Scenario_ServerlessPublicEndpoint:
           github: python/example_code/elasticache/serverless_public_endpoint_scenario
           excerpts:
             - description: Run the serverless public endpoint scenario.
+              snippet_tags:
+                - python.example_code.elasticache.Scenario_ServerlessPublicEndpoint
+            - description: Create the wrapper class and the serverless cache operations used by the scenario.
               snippet_tags:
                 - python.example_code.elasticache.ElastiCacheServerlessWrapper.decl
                 - python.example_code.elasticache.CreateServerlessCache

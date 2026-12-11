@@ -29,25 +29,6 @@ This specification defines a scenario demonstrating the new **Serverless Public 
 
 ---
 
-## Hello ElastiCache
-
-### Overview
-
-The Hello ElastiCache example demonstrates the simplest possible interaction with the Amazon ElastiCache service: calling `DescribeServerlessCaches` to list existing serverless caches in the account. This verifies that the SDK client is correctly configured and that the caller has the necessary permissions.
-
-### Steps
-
-1. Create an ElastiCache client.
-2. Call `DescribeServerlessCaches` with no parameters (or with a `MaxResults` of 10).
-3. Print the name, engine, status, and connection type of each returned serverless cache.
-4. If no caches exist, print a message indicating that no serverless caches were found.
-
-### Expected Output
-
-A list of serverless caches in the account, showing each cache's name, engine type, status, and connection type (VPC or public). If no caches exist, a message stating that no serverless caches are found.
-
----
-
 ## Scenario
 
 This scenario demonstrates the complete lifecycle of creating and managing an Amazon ElastiCache Serverless cache with a **public endpoint** — the new feature that allows internet-accessible caches without any VPC configuration. The scenario covers cache creation, status polling, endpoint verification, and cleanup.
@@ -213,8 +194,7 @@ This scenario demonstrates the simplicity of the new Serverless Public Endpoint 
 
 | Action/Scenario | Metadata File | Metadata Key |
 |---|---|---|
-| ElastiCache Hello | elasticache_metadata.yaml | elasticache_Hello |
-| ElastiCache Serverless Public Endpoint Basics Scenario | elasticache_metadata.yaml | elasticache_ServerlessPublicEndpoint |
+| ElastiCache Serverless Public Endpoint Basics Scenario | elasticache_metadata.yaml | elasticache_Scenario_ServerlessPublicEndpoint |
 | CreateServerlessCache | elasticache_metadata.yaml | elasticache_CreateServerlessCache |
 | DescribeServerlessCaches | elasticache_metadata.yaml | elasticache_DescribeServerlessCaches |
 | DeleteServerlessCache | elasticache_metadata.yaml | elasticache_DeleteServerlessCache |
