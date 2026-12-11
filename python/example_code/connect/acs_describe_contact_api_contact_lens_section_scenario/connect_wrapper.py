@@ -11,7 +11,7 @@ analytics configuration from a contact's details.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Optional
 
 import boto3
 from botocore.exceptions import ClientError

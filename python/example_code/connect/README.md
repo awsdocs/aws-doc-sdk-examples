@@ -32,6 +32,17 @@ python -m pip install -r requirements.txt
 ```
 
 <!--custom.prerequisites.start-->
+The requirements file for these examples is in the
+`acs_describe_contact_api_contact_lens_section_scenario` folder. From this folder, run:
+
+```
+python -m pip install -r acs_describe_contact_api_contact_lens_section_scenario/requirements.txt
+```
+
+The scenario needs an Amazon Connect instance with Contact Lens enabled, and the ID of a contact
+that was handled by a flow with Contact Lens conversational analytics turned on. To create both,
+deploy the CloudFormation template in
+`acs_describe_contact_api_contact_lens_section_scenario/resources/cfn_template.yaml`.
 <!--custom.prerequisites.end-->
 
 ### Get started
@@ -104,6 +115,18 @@ in the `python` folder.
 
 
 <!--custom.tests.start-->
+The integration test needs the CloudFormation stack from `resources/cfn_template.yaml`.
+Amazon Connect limits how many instances an account can create or delete in 30 days, so deploy
+the stack once and reuse it:
+
+```
+cd acs_describe_contact_api_contact_lens_section_scenario
+aws cloudformation deploy --stack-name ContactLensDescribeContactFixture --template-file resources/cfn_template.yaml
+python -m pytest -m integ
+```
+
+Set `CONNECT_STACK_NAME` if you use a different stack name. Each run starts one short chat
+contact. The test is skipped when the stack doesn't exist.
 <!--custom.tests.end-->
 
 ## Additional resources
