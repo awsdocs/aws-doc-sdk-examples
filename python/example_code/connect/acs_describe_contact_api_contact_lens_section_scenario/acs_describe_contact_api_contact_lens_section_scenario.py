@@ -170,7 +170,7 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
 
     lang_config = ConnectWrapper.inspect_language_configuration(config)
     locale = lang_config.get("LanguageLocale", None)
-    locales = lang_config.get("LanguageLocales", list())
+    locales = lang_config.get("LanguageLocales", [])
     print(f"\n  Language Locale  : {locale if locale else 'Not set'}")
     if locales:
         print(f"  Language Locales : {', '.join(locales)}")
@@ -186,7 +186,7 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
     redaction = ConnectWrapper.inspect_redaction_configuration(config)
     print(f"\n  Behavior  : {redaction.get('Behavior') or 'N/A'}")
     print(f"  Policy    : {redaction.get('Policy') or 'N/A'}")
-    entities = redaction.get("Entities", list())
+    entities = redaction.get("Entities", [])
     if entities:
         print(f"  Entities  : {', '.join(entities)}")
     else:
@@ -209,7 +209,7 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
     print("-" * 72)
 
     summary = ConnectWrapper.inspect_summary_configuration(config)
-    modes = summary.get("SummaryModes", list())
+    modes = summary.get("SummaryModes", [])
     if modes:
         print(f"\n  Summary Modes : {', '.join(modes)}")
     else:
@@ -222,7 +222,7 @@ def run_scenario(connect_wrapper: ConnectWrapper) -> None:
     print("-" * 72)
 
     channel = ConnectWrapper.inspect_channel_configuration(config)
-    analytics_modes = channel.get("AnalyticsModes", list())
+    analytics_modes = channel.get("AnalyticsModes", [])
     if analytics_modes:
         print(f"\n  Analytics Modes : {', '.join(analytics_modes)}")
     else:

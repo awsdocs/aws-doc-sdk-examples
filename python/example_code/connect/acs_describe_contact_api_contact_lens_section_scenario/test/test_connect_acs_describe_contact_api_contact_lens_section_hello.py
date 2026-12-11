@@ -6,11 +6,6 @@ Unit tests for the Hello Amazon Connect program (connect_hello.py).
 Every AWS call is stubbed; no real AWS credentials are needed.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from datetime import datetime, timezone
 from unittest.mock import patch
 
@@ -28,7 +23,7 @@ NOW = datetime(2025, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
 
 def _make_list_instances_response(count: int = 1) -> dict:
     """Build a valid ListInstances response with *count* instances."""
-    instances = list()
+    instances = []
     for i in range(count):
         iid = f"aaaaaaaa-bbbb-cccc-dddd-{str(i).zfill(12)}"
         instances.append(
@@ -120,8 +115,7 @@ class TestHelloConnectError:
                 hello_connect()
 
             assert (
-                exc_info.value.response["Error"]["Code"]
-                == "InternalServiceException"
+                exc_info.value.response["Error"]["Code"] == "InternalServiceException"
             )
 
         stubber.deactivate()
