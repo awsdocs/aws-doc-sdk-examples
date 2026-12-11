@@ -214,6 +214,9 @@ class ElastiCacheServerlessWrapper:
         while elapsed < max_wait_seconds:
             try:
                 cache = self.describe_serverless_cache(cache_name)
+                if not cache:
+                    logger.info("Cache '%s' has been deleted.", cache_name)
+                    return
                 status = cache.get("Status", "unknown")
                 logger.info(
                     "Cache '%s' status: %s (elapsed: %ds)",

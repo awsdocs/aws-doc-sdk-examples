@@ -257,3 +257,21 @@ class TestWaitForCacheDeleted:
             wrapper.wait_for_cache_deleted(
                 CACHE_NAME, max_wait_seconds=20, poll_interval=0
             )
+
+    def test_wait_for_cache_deleted_empty_result(self):
+        """Test that an empty describe result is treated as deleted."""
+        client = boto3.client("elasticache", region_name="us-east-1")
+        stubber = Stubber(client)
+
+        stubber.add_response(
+            "describe_serverless_caches",
+            {"ServerlessCaches": []},
+            {"ServerlessCacheName": CACHE_NAME},
+        )
+
+        with stubber:
+            wrapper = ElastiCacheServerlessWrapper(client)
+            # Should return without raising TimeoutError
+            wrapper.wait_for_cache_deleted(
+                CACHE_NAME, max_wait_seconds=20, poll_interval=0
+            )
