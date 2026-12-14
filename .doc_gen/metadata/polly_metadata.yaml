@@ -312,6 +312,14 @@ polly_DeleteLexicon:
             - description:
               snippet_tags:
                 - ply.abapv1.delete_lexicon
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/polly/tagris_integration_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.polly.DeleteLexicon
   services:
     polly: {DeleteLexicon}
 polly_LipSync:
@@ -327,3 +335,91 @@ polly_LipSync:
           block_content: scenario_PollyLipSync_Python_block.xml
   services:
     polly: {}
+polly_Hello:
+  title: Hello &POL;
+  title_abbrev: Hello &POL;
+  category: Hello
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/polly/tagris_integration_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.polly.Hello
+  services:
+    polly: {DescribeVoices}
+polly_Scenario_TagrisIntegration:
+  description: "&POLlong; supports tagging lexicon resources. You can apply key-value tags to pronunciation lexicons at creation time or manage them afterward, enabling tag-based organization and attribute-based access control (ABAC) through &IAMlong; (&IAM;) policies."
+  available_since: "2026-11-04"
+  available_since_version: {".NET": {"version": "4.0.102.0", "major": "4", "basis": "exact"}, "C++": {"version": "1.11.922", "major": "1", "basis": "exact"}, "CLI": {"version": "2.39.4", "major": "2", "basis": "exact"}, "Go": {"version": "1.68.0", "major": "2", "basis": "exact"}, "Java": {"version": "2.57.9", "major": "2", "basis": "exact"}, "JavaScript": {"version": "3.1162.0", "major": "3", "basis": "exact"}, "Kotlin": {"version": "1.9.30", "major": "1", "basis": "exact"}, "PHP": {"version": "3.402.6", "major": "3", "basis": "exact"}, "PowerShell": {"version": "5.0.328", "major": "5", "basis": "exact"}, "Python": {"version": "1.43.124", "major": "3", "basis": "exact"}, "Ruby": {"version": "1.135.0", "major": "3", "basis": "exact"}, "Rust": {"version": "1.128.0", "major": "1", "basis": "exact"}, "Swift": {"version": "1.8.20", "major": "1", "basis": "exact"}}
+  introduced_operations: ["TagResource", "UntagResource", "ListTagsForResource"]
+  title: Tag and manage &AWSPolly; lexicon resources using an &AWS; SDK
+  title_abbrev: Tag and manage Polly lexicon resources
+  category: Basics
+  synopsis_list:
+    - Create a pronunciation lexicon with tags using PutLexicon.
+    - Retrieve lexicon attributes including the ARN with GetLexicon.
+    - List tags on a lexicon with ListTagsForResource.
+    - Add tags to a lexicon with TagResource.
+    - Remove tags from a lexicon with UntagResource.
+    - Synthesize speech using the tagged lexicon with SynthesizeSpeech.
+    - List all lexicons in the region with ListLexicons.
+    - Delete a lexicon with DeleteLexicon.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/polly/tagris_integration_scenario
+          excerpts:
+            - description: Run the Polly Tagris integration scenario.
+              snippet_tags:
+                - python.example_code.polly.PollyTagrisScenario
+            - description: Create a wrapper class for Amazon Polly operations.
+              snippet_tags:
+                - python.example_code.polly.PollyWrapper.decl
+  services:
+    polly: {PutLexicon, GetLexicon, ListTagsForResource, TagResource, UntagResource, SynthesizeSpeech, ListLexicons, DeleteLexicon, DescribeVoices}
+polly_TagResource:
+  title: Add tags to an &AWSPolly; resource using an &AWS; SDK
+  title_abbrev: Add tags to a resource
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/polly/tagris_integration_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.polly.TagResource
+  services:
+    polly: {TagResource}
+polly_UntagResource:
+  title: Remove tags from an &AWSPolly; resource using an &AWS; SDK
+  title_abbrev: Remove tags from a resource
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/polly/tagris_integration_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.polly.UntagResource
+  services:
+    polly: {UntagResource}
+polly_ListTagsForResource:
+  title: List tags for an &AWSPolly; resource using an &AWS; SDK
+  title_abbrev: List tags for a resource
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/polly/tagris_integration_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.polly.ListTagsForResource
+  services:
+    polly: {ListTagsForResource}
