@@ -355,7 +355,7 @@ polly_Scenario_TagrisIntegration:
   available_since: "2026-11-04"
   available_since_version: {".NET": {"version": "4.0.102.0", "major": "4", "basis": "exact"}, "C++": {"version": "1.11.922", "major": "1", "basis": "exact"}, "CLI": {"version": "2.39.4", "major": "2", "basis": "exact"}, "Go": {"version": "1.68.0", "major": "2", "basis": "exact"}, "Java": {"version": "2.57.9", "major": "2", "basis": "exact"}, "JavaScript": {"version": "3.1162.0", "major": "3", "basis": "exact"}, "Kotlin": {"version": "1.9.30", "major": "1", "basis": "exact"}, "PHP": {"version": "3.402.6", "major": "3", "basis": "exact"}, "PowerShell": {"version": "5.0.328", "major": "5", "basis": "exact"}, "Python": {"version": "1.43.124", "major": "3", "basis": "exact"}, "Ruby": {"version": "1.135.0", "major": "3", "basis": "exact"}, "Rust": {"version": "1.128.0", "major": "1", "basis": "exact"}, "Swift": {"version": "1.8.20", "major": "1", "basis": "exact"}}
   introduced_operations: ["TagResource", "UntagResource", "ListTagsForResource"]
-  title: Tag and manage &AWSPolly; lexicon resources using an &AWS; SDK
+  title: Tag and manage &POLlong; lexicon resources using an &AWS; SDK
   title_abbrev: Tag and manage Polly lexicon resources
   category: Basics
   synopsis_list:
@@ -382,7 +382,7 @@ polly_Scenario_TagrisIntegration:
   services:
     polly: {PutLexicon, GetLexicon, ListTagsForResource, TagResource, UntagResource, SynthesizeSpeech, ListLexicons, DeleteLexicon, DescribeVoices}
 polly_TagResource:
-  title: Add tags to an &AWSPolly; resource using an &AWS; SDK
+  title: Add tags to an &POLlong; resource using an &AWS; SDK
   title_abbrev: Add tags to a resource
   languages:
     Python:
@@ -396,7 +396,7 @@ polly_TagResource:
   services:
     polly: {TagResource}
 polly_UntagResource:
-  title: Remove tags from an &AWSPolly; resource using an &AWS; SDK
+  title: Remove tags from an &POLlong; resource using an &AWS; SDK
   title_abbrev: Remove tags from a resource
   languages:
     Python:
@@ -410,7 +410,7 @@ polly_UntagResource:
   services:
     polly: {UntagResource}
 polly_ListTagsForResource:
-  title: List tags for an &AWSPolly; resource using an &AWS; SDK
+  title: List tags for an &POLlong; resource using an &AWS; SDK
   title_abbrev: List tags for a resource
   languages:
     Python:
