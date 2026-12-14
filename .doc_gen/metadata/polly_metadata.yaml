@@ -338,6 +338,7 @@ polly_LipSync:
 polly_Hello:
   title: Hello &POL;
   title_abbrev: Hello &POL;
+  synopsis: get started using &POL;.
   category: Hello
   languages:
     Python:
@@ -382,8 +383,6 @@ polly_Scenario_TagrisIntegration:
   services:
     polly: {PutLexicon, GetLexicon, ListTagsForResource, TagResource, UntagResource, SynthesizeSpeech, ListLexicons, DeleteLexicon, DescribeVoices}
 polly_TagResource:
-  title: Add tags to an &POLlong; resource using an &AWS; SDK
-  title_abbrev: Add tags to a resource
   languages:
     Python:
       versions:
@@ -396,8 +395,6 @@ polly_TagResource:
   services:
     polly: {TagResource}
 polly_UntagResource:
-  title: Remove tags from an &POLlong; resource using an &AWS; SDK
-  title_abbrev: Remove tags from a resource
   languages:
     Python:
       versions:
@@ -410,8 +407,6 @@ polly_UntagResource:
   services:
     polly: {UntagResource}
 polly_ListTagsForResource:
-  title: List tags for an &POLlong; resource using an &AWS; SDK
-  title_abbrev: List tags for a resource
   languages:
     Python:
       versions:
