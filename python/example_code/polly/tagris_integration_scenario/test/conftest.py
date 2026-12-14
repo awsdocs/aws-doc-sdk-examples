@@ -2,20 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Pytest configuration for the Polly Tagris integration scenario tests.
-Makes the parent folder (the example code) importable.
+Contains common test fixtures used to run unit tests.
 """
 
-import sys
 import os
+import sys
 
-# Add the parent folder to sys.path so test modules can import the example code.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Make the example code (parent folder) and test_tools importable, regardless
+# of the directory pytest is run from.
+script_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.dirname(script_dir))
+sys.path.append(os.path.abspath(os.path.join(script_dir, "..", "..", "..", "..")))
 
-
-def pytest_configure(config):
-    """Register custom markers."""
-    config.addinivalue_line(
-        "markers",
-        "integ: integration test that requires AWS credentials and may incur charges.",
-    )
+from test_tools.fixtures.common import *  # noqa: E402,F401,F403
