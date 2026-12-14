@@ -11,7 +11,7 @@ import boto3
 import pytest
 
 from polly_tagging_wrapper import PollyWrapper
-from polly_tagris_scenario import PollyTagrisScenario
+from polly_tagris_scenario import LEXICON_NAME, PollyTagrisScenario
 
 
 @pytest.mark.integ
@@ -29,6 +29,6 @@ class TestPollyTagrisIntegration:
         finally:
             # Safety cleanup in case the scenario's own cleanup failed
             try:
-                polly_client.delete_lexicon(Name="TagDemoLexicon")
+                polly_client.delete_lexicon(Name=LEXICON_NAME)
             except polly_client.exceptions.LexiconNotFoundException:
                 pass

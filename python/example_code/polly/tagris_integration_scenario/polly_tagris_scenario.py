@@ -21,6 +21,7 @@ integration for lexicon resources:
 
 import logging
 import os
+import tempfile
 
 from botocore.exceptions import ClientError
 
@@ -55,6 +56,7 @@ class PollyTagrisScenario:
         """
         self.polly_wrapper = polly_wrapper
         self.lexicon_arn = None
+        self.audio_path = None
 
     def run(self) -> None:
         """Runs all steps of the Tagris integration scenario."""
@@ -171,13 +173,18 @@ class PollyTagrisScenario:
         print(f"  Content type: {content_type}")
         print(f"  Characters synthesized: {chars}")
 
-        # Save the audio file
+        # Save the audio to a temporary file, which cleanup removes.
         audio_stream = response.get("AudioStream", None)
         if audio_stream is not None:
-            output_file = "polly_tagris_demo.mp3"
-            with open(output_file, "wb") as f:
-                f.write(audio_stream.read())
-            print(f"  Audio saved to '{output_file}'.")
+            file_descriptor, self.audio_path = tempfile.mkstemp(
+                prefix="polly_tagris_demo_", suffix=".mp3"
+            )
+            try:
+                with os.fdopen(file_descriptor, "wb") as audio_file:
+                    audio_file.write(audio_stream.read())
+            finally:
+                audio_stream.close()
+            print(f"  Audio saved to '{self.audio_path}'.")
 
     def _step9_list_all_lexicons(self) -> None:
         """Step 9: List all lexicons in the region."""
@@ -207,8 +214,8 @@ class PollyTagrisScenario:
                 logger.error("Error during cleanup: %s", err)
 
         # Remove any generated audio file
-        if os.path.exists("polly_tagris_demo.mp3"):
-            os.remove("polly_tagris_demo.mp3")
+        if self.audio_path is not None and os.path.exists(self.audio_path):
+            os.remove(self.audio_path)
 
 
 # snippet-end:[python.example_code.polly.PollyTagrisScenario]
