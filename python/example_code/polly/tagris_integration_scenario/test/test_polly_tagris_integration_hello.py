@@ -6,11 +6,6 @@ Unit tests for the Hello Polly program using botocore.stub.Stubber.
 Every AWS call is stubbed.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from unittest.mock import patch
 
 import boto3
@@ -60,9 +55,7 @@ class TestHelloPolly:
             mock_boto3.client.return_value = client
             with pytest.raises(Exception) as exc_info:
                 hello_polly()
-            assert (
-                exc_info.value.response["Error"]["Code"] == "ServiceFailureException"
-            )
+            assert exc_info.value.response["Error"]["Code"] == "ServiceFailureException"
         stubber.assert_no_pending_responses()
         stubber.deactivate()
 

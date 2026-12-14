@@ -14,6 +14,7 @@ import logging
 from typing import Optional
 
 import boto3
+from botocore.client import BaseClient
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -23,13 +24,22 @@ logger = logging.getLogger(__name__)
 class PollyWrapper:
     """Encapsulates Amazon Polly operations."""
 
-    def __init__(self, polly_client: boto3.client):
+    def __init__(self, polly_client: BaseClient):
         """
         Initializes the PollyWrapper with an Amazon Polly client.
 
         :param polly_client: A Boto3 Amazon Polly client.
         """
         self.polly_client = polly_client
+
+    @classmethod
+    def from_client(cls) -> "PollyWrapper":
+        """
+        Creates a PollyWrapper instance with a default Amazon Polly client.
+
+        :return: An instance of PollyWrapper initialized with a default client.
+        """
+        return cls(boto3.client("polly"))
 
     # snippet-end:[python.example_code.polly.PollyWrapper.decl]
 
@@ -155,9 +165,7 @@ class PollyWrapper:
         """
         try:
             self.polly_client.tag_resource(ResourceArn=resource_arn, Tags=tags)
-            logger.info(
-                "Added %s tag(s) to resource '%s'.", len(tags), resource_arn
-            )
+            logger.info("Added %s tag(s) to resource '%s'.", len(tags), resource_arn)
         except ClientError as err:
             if err.response["Error"]["Code"] == "ResourceNotFoundException":
                 logger.error(
@@ -178,9 +186,7 @@ class PollyWrapper:
         :param tag_keys: A list of tag keys to remove.
         """
         try:
-            self.polly_client.untag_resource(
-                ResourceArn=resource_arn, TagKeys=tag_keys
-            )
+            self.polly_client.untag_resource(ResourceArn=resource_arn, TagKeys=tag_keys)
             logger.info(
                 "Removed %s tag(s) from resource '%s'.",
                 len(tag_keys),

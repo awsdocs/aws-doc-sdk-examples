@@ -6,11 +6,6 @@ Unit tests for the PollyWrapper class using botocore.stub.Stubber.
 Tests every wrapper method with a success case and an error case.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from datetime import datetime, timezone
 from io import BytesIO
 
@@ -18,7 +13,7 @@ import boto3
 import pytest
 from botocore.stub import Stubber
 
-from polly_wrapper import PollyWrapper
+from polly_tagging_wrapper import PollyWrapper
 
 # --- Shared constants that satisfy Polly's service-model constraints ---
 
@@ -182,9 +177,7 @@ class TestListTagsForResource:
         )
         with pytest.raises(Exception) as exc_info:
             wrapper.list_tags_for_resource(LEXICON_ARN)
-        assert (
-            exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
 
 
 # -------------------------------------------------------------------------
@@ -211,9 +204,7 @@ class TestTagResource:
         )
         with pytest.raises(Exception) as exc_info:
             wrapper.tag_resource(LEXICON_ARN, {"Team": "TextToSpeech"})
-        assert (
-            exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
 
 
 # -------------------------------------------------------------------------
@@ -239,9 +230,7 @@ class TestUntagResource:
         )
         with pytest.raises(Exception) as exc_info:
             wrapper.untag_resource(LEXICON_ARN, ["Project"])
-        assert (
-            exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
 
 
 # -------------------------------------------------------------------------
@@ -290,9 +279,7 @@ class TestSynthesizeSpeech:
                 output_format="mp3",
                 voice_id="Joanna",
             )
-        assert (
-            exc_info.value.response["Error"]["Code"] == "TextLengthExceededException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "TextLengthExceededException"
 
 
 # -------------------------------------------------------------------------
@@ -334,9 +321,7 @@ class TestListLexicons:
         )
         with pytest.raises(Exception) as exc_info:
             wrapper.list_lexicons()
-        assert (
-            exc_info.value.response["Error"]["Code"] == "InvalidNextTokenException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "InvalidNextTokenException"
 
 
 # -------------------------------------------------------------------------
@@ -362,6 +347,14 @@ class TestDeleteLexicon:
         )
         with pytest.raises(Exception) as exc_info:
             wrapper.delete_lexicon(LEXICON_NAME)
-        assert (
-            exc_info.value.response["Error"]["Code"] == "LexiconNotFoundException"
-        )
+        assert exc_info.value.response["Error"]["Code"] == "LexiconNotFoundException"
+
+
+# -------------------------------------------------------------------------
+# from_client
+# -------------------------------------------------------------------------
+class TestFromClient:
+    def test_from_client(self, monkeypatch):
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+        wrapper = PollyWrapper.from_client()
+        assert wrapper.polly_client.meta.service_model.service_name == "polly"

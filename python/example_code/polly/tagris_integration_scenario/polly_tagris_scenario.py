@@ -22,10 +22,9 @@ integration for lexicon resources:
 import logging
 import os
 
-import boto3
 from botocore.exceptions import ClientError
 
-from polly_wrapper import PollyWrapper
+from polly_tagging_wrapper import PollyWrapper
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +95,11 @@ class PollyTagrisScenario:
         print("\nStep 2: Retrieving lexicon details...")
         response = self.polly_wrapper.get_lexicon(LEXICON_NAME)
         attributes = response.get("LexiconAttributes", dict())
-        self.lexicon_arn = attributes.get("LexiconArn", "")
+        self.lexicon_arn = attributes.get("LexiconArn")
+        if not self.lexicon_arn:
+            raise RuntimeError(
+                f"GetLexicon did not return an ARN for lexicon '{LEXICON_NAME}'."
+            )
         print(f"  Lexicon ARN: {self.lexicon_arn}")
         print(f"  Language:    {attributes.get('LanguageCode', 'N/A')}")
         print(f"  Alphabet:    {attributes.get('Alphabet', 'N/A')}")
@@ -112,6 +115,8 @@ class PollyTagrisScenario:
             print(f"    {key} = {value}")
         if "Environment" in tags and "Project" in tags:
             print("  ✓ Both creation-time tags verified.")
+        else:
+            print("  ✗ Expected 'Environment' and 'Project' tags were not found.")
 
     def _step4_add_tags(self) -> None:
         """Step 4: Add additional tags using TagResource."""
@@ -129,6 +134,8 @@ class PollyTagrisScenario:
             print(f"    {key} = {value}")
         if "Team" in tags:
             print("  ✓ New 'Team' tag verified.")
+        else:
+            print("  ✗ Expected 'Team' tag was not found.")
 
     def _step6_remove_tag(self) -> None:
         """Step 6: Remove a tag using UntagResource."""
@@ -145,6 +152,8 @@ class PollyTagrisScenario:
             print(f"    {key} = {value}")
         if "Project" not in tags and "Environment" in tags and "Team" in tags:
             print("  ✓ 'Project' removed; 'Environment' and 'Team' remain.")
+        else:
+            print("  ✗ Tags after removal were not as expected.")
 
     def _step8_synthesize_speech(self) -> None:
         """Step 8: Use the tagged lexicon for speech synthesis."""
@@ -208,8 +217,7 @@ class PollyTagrisScenario:
 def main() -> None:
     """Entry point for the Polly Tagris integration scenario."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    polly_client = boto3.client("polly")
-    wrapper = PollyWrapper(polly_client)
+    wrapper = PollyWrapper.from_client()
     scenario = PollyTagrisScenario(wrapper)
     scenario.run()
 

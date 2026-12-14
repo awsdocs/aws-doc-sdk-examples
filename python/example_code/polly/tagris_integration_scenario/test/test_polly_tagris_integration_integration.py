@@ -7,15 +7,10 @@ Runs the full scenario against real AWS with cleanup in try/finally.
 Marked with @pytest.mark.integ — only runs after merge, not in the PR check.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import boto3
 import pytest
 
-from polly_wrapper import PollyWrapper
+from polly_tagging_wrapper import PollyWrapper
 from polly_tagris_scenario import PollyTagrisScenario
 
 
@@ -36,6 +31,4 @@ class TestPollyTagrisIntegration:
             try:
                 polly_client.delete_lexicon(Name="TagDemoLexicon")
             except polly_client.exceptions.LexiconNotFoundException:
-                pass
-            except Exception:
                 pass
