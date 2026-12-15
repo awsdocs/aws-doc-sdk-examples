@@ -21,33 +21,28 @@ def hello_connect() -> None:
     each instance's ID, alias, and status.
     """
     connect_client = boto3.client("connect")
+
     try:
         paginator = connect_client.get_paginator("list_instances")
         print("Amazon Connect instances:\n")
         instance_count = 0
         for page in paginator.paginate():
-            for instance in page.get("InstanceSummaryList", list()):
+            for instance in page.get("InstanceSummaryList", []):
                 instance_count += 1
-                instance_id = instance.get("Id", "N/A")
-                alias = instance.get("InstanceAlias", "N/A")
-                status = instance.get("InstanceStatus", "N/A")
-                print(f"  {instance_count}. ID: {instance_id}")
-                print(f"     Alias:  {alias}")
-                print(f"     Status: {status}\n")
+                print(f"  {instance_count}. ID: {instance.get('Id', 'N/A')}")
+                print(f"     Alias:  {instance.get('InstanceAlias', 'N/A')}")
+                print(f"     Status: {instance.get('InstanceStatus', 'N/A')}\n")
+
         if instance_count == 0:
             print("No Amazon Connect instances found in this account/region.")
         else:
             print(f"Found {instance_count} instance(s).")
     except ClientError as err:
-        if err.response["Error"]["Code"] == "InvalidRequestException":
-            logger.error(
-                "Invalid request: %s", err.response["Error"]["Message"]
-            )
-        elif err.response["Error"]["Code"] == "InternalServiceException":
-            logger.error(
-                "Internal service error: %s",
-                err.response["Error"]["Message"],
-            )
+        logger.error(
+            "Couldn't list instances. Here's why: %s: %s",
+            err.response["Error"]["Code"],
+            err.response["Error"]["Message"],
+        )
         raise
 
 

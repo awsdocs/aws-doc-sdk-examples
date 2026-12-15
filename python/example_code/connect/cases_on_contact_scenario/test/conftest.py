@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Configuration for pytest — makes the example modules importable from the
-test/ directory.
+Contains common test configuration used to run unit tests.
 """
 
-import sys
 import os
+import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add the parent directory so tests can import the wrapper and scenario modules.
+script_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.dirname(script_dir))
 
 
 def pytest_configure(config):

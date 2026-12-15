@@ -22,9 +22,8 @@ The scenario performs the following steps:
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
-import boto3
 from botocore.exceptions import ClientError
 
 from connect_wrapper import ConnectWrapper
@@ -45,7 +44,7 @@ class CasesOnContactScenario:
         :param connect_wrapper: An instance of ConnectWrapper.
         """
         self.connect_wrapper = connect_wrapper
-        self.instance_id = None
+        self.instance_id: Optional[str] = None
 
     def run(self, contact_id: Optional[str] = None) -> None:
         """
@@ -120,12 +119,8 @@ class CasesOnContactScenario:
 
         :return: A ContactId string, or None if the user skips.
         """
-        print(
-            "\nYou can enter a ContactId of a contact that is linked to a case."
-        )
-        print(
-            "A contact linked to a case is the best input for this scenario."
-        )
+        print("\nYou can enter a ContactId of a contact that is linked to a case.")
+        print("A contact linked to a case is the best input for this scenario.")
         user_input = input(
             "Enter a ContactId (or press Enter to search for recent contacts): "
         ).strip()
@@ -148,6 +143,7 @@ class CasesOnContactScenario:
             instance_id=self.instance_id,
             start_time=start_time,
             end_time=end_time,
+            max_items=MAX_CONTACTS_TO_CHECK,
         )
 
         if not contacts:
@@ -157,8 +153,10 @@ class CasesOnContactScenario:
             )
             return
 
-        print(f"\nFound {len(contacts)} contact(s). "
-              f"Checking up to {MAX_CONTACTS_TO_CHECK} for associated cases...")
+        print(
+            f"\nFound {len(contacts)} contact(s). "
+            f"Checking up to {MAX_CONTACTS_TO_CHECK} for associated cases..."
+        )
 
         checked = 0
         for contact_summary in contacts[:MAX_CONTACTS_TO_CHECK]:
@@ -167,10 +165,14 @@ class CasesOnContactScenario:
                 continue
             checked += 1
             print(f"\n  Checking contact {checked}: {cid}")
-            contact = self.connect_wrapper.describe_contact(
-                instance_id=self.instance_id, contact_id=cid
-            )
-            cases = contact.get("Cases", list())
+            try:
+                contact = self.connect_wrapper.describe_contact(
+                    instance_id=self.instance_id, contact_id=cid
+                )
+            except ClientError:
+                print("  Couldn't describe this contact. Skipping it.")
+                continue
+            cases = contact.get("Cases", [])
             if cases:
                 print(f"\n  Contact {cid} has {len(cases)} associated case(s)!")
                 self._display_cases(cases)
@@ -192,16 +194,23 @@ class CasesOnContactScenario:
         :param contact_id: The ContactId to describe.
         """
         print(f"\nStep 2: Describing contact {contact_id}...")
-        contact = self.connect_wrapper.describe_contact(
-            instance_id=self.instance_id, contact_id=contact_id
-        )
+        try:
+            contact = self.connect_wrapper.describe_contact(
+                instance_id=self.instance_id, contact_id=contact_id
+            )
+        except ClientError:
+            print(
+                "  Couldn't describe that contact. Check that the ContactId "
+                "belongs to this instance and is less than 24 months old."
+            )
+            return
 
         channel = contact.get("Channel", "N/A")
         initiation = contact.get("InitiationMethod", "N/A")
         print(f"  Channel: {channel}")
         print(f"  Initiation method: {initiation}")
 
-        cases = contact.get("Cases", list())
+        cases = contact.get("Cases", [])
         if cases:
             print(f"\n  This contact has {len(cases)} associated case(s).")
             self._display_cases(cases)
@@ -213,7 +222,7 @@ class CasesOnContactScenario:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _display_cases(cases: list) -> None:
+    def _display_cases(cases: List[Dict[str, Any]]) -> None:
         """
         Displays case IDs and reference numbers for the given case entries.
 

@@ -6,11 +6,6 @@ Unit tests for the Hello Amazon Connect example using botocore.stub.Stubber.
 Every AWS call is stubbed; no real AWS credentials are needed.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from datetime import datetime, timezone
 from unittest.mock import patch
 
@@ -18,7 +13,7 @@ import boto3
 import pytest
 from botocore.stub import Stubber
 
-from aws_hello import hello_connect
+from connect_hello import hello_connect
 
 # ---------------------------------------------------------------------------
 # Constraint-valid fixture constants
@@ -63,7 +58,7 @@ class TestHelloConnect:
         )
         stubber.activate()
         try:
-            with patch("aws_hello.boto3") as mock_boto3:
+            with patch("connect_hello.boto3") as mock_boto3:
                 mock_boto3.client.return_value = client
                 hello_connect()
             captured = capsys.readouterr()
@@ -85,7 +80,7 @@ class TestHelloConnect:
         )
         stubber.activate()
         try:
-            with patch("aws_hello.boto3") as mock_boto3:
+            with patch("connect_hello.boto3") as mock_boto3:
                 mock_boto3.client.return_value = client
                 hello_connect()
             captured = capsys.readouterr()
@@ -105,7 +100,7 @@ class TestHelloConnect:
         )
         stubber.activate()
         try:
-            with patch("aws_hello.boto3") as mock_boto3:
+            with patch("connect_hello.boto3") as mock_boto3:
                 mock_boto3.client.return_value = client
                 with pytest.raises(Exception) as exc_info:
                     hello_connect()

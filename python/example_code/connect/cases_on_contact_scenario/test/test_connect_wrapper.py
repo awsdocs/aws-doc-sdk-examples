@@ -6,11 +6,6 @@ Unit tests for the ConnectWrapper class using botocore.stub.Stubber.
 Every AWS call is stubbed; no real AWS credentials are needed.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from datetime import datetime, timezone
 
 import boto3
@@ -102,10 +97,7 @@ class TestListInstances:
         try:
             with pytest.raises(Exception) as exc_info:
                 connect_wrapper.list_instances()
-            assert (
-                exc_info.value.response["Error"]["Code"]
-                == "InvalidRequestException"
-            )
+            assert exc_info.value.response["Error"]["Code"] == "InvalidRequestException"
         finally:
             stubber.deactivate()
 
@@ -148,6 +140,37 @@ class TestDescribeContact:
             stubber.deactivate()
             stubber.assert_no_pending_responses()
 
+    def test_describe_contact_with_cases(self, connect_wrapper):
+        """DescribeContact returns the Cases field with case entries."""
+        stubber = Stubber(connect_wrapper.connect_client)
+        stubber.add_response(
+            "describe_contact",
+            {
+                "Contact": {
+                    "Id": CONTACT_ID,
+                    "Channel": "VOICE",
+                    "Cases": [
+                        {"CaseId": CASE_ID, "CaseReferenceNumber": CASE_REF},
+                    ],
+                }
+            },
+            expected_params={
+                "InstanceId": INSTANCE_ID,
+                "ContactId": CONTACT_ID,
+            },
+        )
+        stubber.activate()
+        try:
+            contact = connect_wrapper.describe_contact(
+                instance_id=INSTANCE_ID, contact_id=CONTACT_ID
+            )
+            assert contact["Cases"] == [
+                {"CaseId": CASE_ID, "CaseReferenceNumber": CASE_REF}
+            ]
+        finally:
+            stubber.deactivate()
+            stubber.assert_no_pending_responses()
+
     def test_describe_contact_not_found(self, connect_wrapper):
         """DescribeContact raises ResourceNotFoundException."""
         stubber = Stubber(connect_wrapper.connect_client)
@@ -167,8 +190,7 @@ class TestDescribeContact:
                     instance_id=INSTANCE_ID, contact_id=CONTACT_ID
                 )
             assert (
-                exc_info.value.response["Error"]["Code"]
-                == "ResourceNotFoundException"
+                exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
             )
         finally:
             stubber.deactivate()
@@ -192,8 +214,7 @@ class TestDescribeContact:
                     instance_id=INSTANCE_ID, contact_id=CONTACT_ID
                 )
             assert (
-                exc_info.value.response["Error"]["Code"]
-                == "InvalidParameterException"
+                exc_info.value.response["Error"]["Code"] == "InvalidParameterException"
             )
         finally:
             stubber.deactivate()
@@ -216,10 +237,7 @@ class TestDescribeContact:
                 connect_wrapper.describe_contact(
                     instance_id=INSTANCE_ID, contact_id=CONTACT_ID
                 )
-            assert (
-                exc_info.value.response["Error"]["Code"]
-                == "ThrottlingException"
-            )
+            assert exc_info.value.response["Error"]["Code"] == "ThrottlingException"
         finally:
             stubber.deactivate()
 
@@ -272,6 +290,40 @@ class TestSearchContacts:
             stubber.deactivate()
             stubber.assert_no_pending_responses()
 
+    def test_search_contacts_stops_at_max_items(self, connect_wrapper):
+        """SearchContacts stops paging once max_items contacts are returned."""
+        start_time = datetime(2024, 6, 1, 0, 0, 0, tzinfo=timezone.utc)
+        end_time = datetime(2024, 6, 7, 23, 59, 59, tzinfo=timezone.utc)
+        stubber = Stubber(connect_wrapper.connect_client)
+        stubber.add_response(
+            "search_contacts",
+            {
+                "Contacts": [{"Arn": CONTACT_ARN, "Id": CONTACT_ID}],
+                "NextToken": "token-1",
+            },
+            expected_params={
+                "InstanceId": INSTANCE_ID,
+                "TimeRange": {
+                    "Type": "INITIATION_TIMESTAMP",
+                    "StartTime": start_time,
+                    "EndTime": end_time,
+                },
+                "MaxResults": 1,
+            },
+        )
+        stubber.activate()
+        try:
+            contacts = connect_wrapper.search_contacts(
+                instance_id=INSTANCE_ID,
+                start_time=start_time,
+                end_time=end_time,
+                max_items=1,
+            )
+            assert len(contacts) == 1
+        finally:
+            stubber.deactivate()
+            stubber.assert_no_pending_responses()
+
     def test_search_contacts_invalid_parameter(self, connect_wrapper):
         """SearchContacts raises InvalidParameterException."""
         start_time = datetime(2024, 6, 1, 0, 0, 0, tzinfo=timezone.utc)
@@ -300,8 +352,7 @@ class TestSearchContacts:
                     end_time=end_time,
                 )
             assert (
-                exc_info.value.response["Error"]["Code"]
-                == "InvalidParameterException"
+                exc_info.value.response["Error"]["Code"] == "InvalidParameterException"
             )
         finally:
             stubber.deactivate()
@@ -334,8 +385,7 @@ class TestSearchContacts:
                     end_time=end_time,
                 )
             assert (
-                exc_info.value.response["Error"]["Code"]
-                == "ResourceNotFoundException"
+                exc_info.value.response["Error"]["Code"] == "ResourceNotFoundException"
             )
         finally:
             stubber.deactivate()
@@ -367,9 +417,6 @@ class TestSearchContacts:
                     start_time=start_time,
                     end_time=end_time,
                 )
-            assert (
-                exc_info.value.response["Error"]["Code"]
-                == "ThrottlingException"
-            )
+            assert exc_info.value.response["Error"]["Code"] == "ThrottlingException"
         finally:
             stubber.deactivate()
