@@ -206,7 +206,7 @@ This feature enables more efficient contact center workflows by providing agents
 | Action/Scenario | Metadata File | Metadata Key |
 |---|---|---|
 | AWS Lily Hello | connect_metadata.yaml | connect_Hello |
-| AWS Lily Cases on Contact Scenario | connect_metadata.yaml | connect_CasesOnContact |
+| AWS Lily Cases on Contact Scenario | connect_metadata.yaml | connect_Scenario_CasesOnContact |
 | ListInstances | connect_metadata.yaml | connect_ListInstances |
 | DescribeContact | connect_metadata.yaml | connect_DescribeContact |
 | SearchContacts | connect_metadata.yaml | connect_SearchContacts |

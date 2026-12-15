@@ -1,63 +1,58 @@
-aws_Hello:
-  title: Hello &AWSConnect;
-  title_abbrev: Hello &AWSConnect;
+connect_Hello:
+  title: Hello &CON;
+  title_abbrev: Hello &CON;
+  synopsis: get started using &CON;.
   category: Hello
   languages:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/aws/cases_on_contact_scenario
+          github: python/example_code/connect/cases_on_contact_scenario
           excerpts:
             - description:
               snippet_tags:
                 - python.example_code.connect.Hello
   services:
-    aws: {ListInstances}
-aws_ListInstances:
-  title: List &AWSConnect; instances using an &AWS; SDK
-  title_abbrev: List instances
+    connect: {ListInstances}
+connect_ListInstances:
   languages:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/aws/cases_on_contact_scenario
+          github: python/example_code/connect/cases_on_contact_scenario
           excerpts:
             - description:
               snippet_tags:
                 - python.example_code.connect.ListInstances
   services:
-    aws: {ListInstances}
-aws_DescribeContact:
-  title: Describe an &AWSConnect; contact using an &AWS; SDK
-  title_abbrev: Describe a contact
+    connect: {ListInstances}
+connect_DescribeContact:
   languages:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/aws/cases_on_contact_scenario
+          github: python/example_code/connect/cases_on_contact_scenario
           excerpts:
             - description:
               snippet_tags:
                 - python.example_code.connect.DescribeContact
   services:
-    aws: {DescribeContact}
-aws_SearchContacts:
-  title: Search &AWSConnect; contacts using an &AWS; SDK
-  title_abbrev: Search contacts
+    connect: {DescribeContact}
+connect_SearchContacts:
   languages:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/aws/cases_on_contact_scenario
+          github: python/example_code/connect/cases_on_contact_scenario
           excerpts:
             - description:
               snippet_tags:
                 - python.example_code.connect.SearchContacts
   services:
-    aws: {SearchContacts}
-aws_Scenario_CasesOnContact:
+    connect: {SearchContacts}
+connect_Scenario_CasesOnContact:
   description: "&CONlong; Cases on Contact provides case association data directly in the Contact object returned by DescribeContact. Each contact can include a Cases field containing CaseId and CaseReferenceNumber entries, eliminating the need for separate lookups to the &CON; Cases service to determine which cases are linked to a contact interaction."
-  title: Cases on Contact scenario for &AWSConnect; using an &AWS; SDK
+  title: Cases on Contact scenario for &CON; using an &AWS; SDK
   title_abbrev: Cases on Contact scenario
   category: Basics
   synopsis_list:
@@ -69,7 +64,7 @@ aws_Scenario_CasesOnContact:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/aws/cases_on_contact_scenario
+          github: python/example_code/connect/cases_on_contact_scenario
           excerpts:
             - description: Run an interactive scenario demonstrating the Cases on Contact feature.
               snippet_tags:
@@ -78,4 +73,4 @@ aws_Scenario_CasesOnContact:
               snippet_tags:
                 - python.example_code.connect.ConnectWrapper.decl
   services:
-    aws: {ListInstances, DescribeContact, SearchContacts}
+    connect: {ListInstances, DescribeContact, SearchContacts}
