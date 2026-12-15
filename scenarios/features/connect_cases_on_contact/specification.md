@@ -1,6 +1,6 @@
-# AWS Lily (Amazon Connect) — Cases on Contact Specification
+# Amazon Connect — Cases on Contact Specification
 
-> **DRAFT** — This specification describes a code example scenario demonstrating the new **Cases on Contact** feature for AWS Lily (Amazon Connect). The scenario shows how to retrieve contacts and inspect the newly available `Cases` field, which contains case IDs and reference numbers linked to a contact. This eliminates the need for separate lookups to the Cases service when agents or applications need to see which cases are associated with a given contact interaction.
+> **DRAFT** — This specification describes a code example scenario demonstrating the new **Cases on Contact** feature for Amazon Connect. The scenario shows how to retrieve contacts and inspect the newly available `Cases` field, which contains case IDs and reference numbers linked to a contact. This eliminates the need for separate lookups to the Cases service when agents or applications need to see which cases are associated with a given contact interaction.
 
 > **Note:** Amazon Connect now refers to a portfolio of agentic solutions for business functions. The legacy product is now called Amazon Connect Customer, or simply Customer. The legacy name may be used interchangeably in documentation.
 
@@ -28,7 +28,7 @@
 
 ---
 
-## Hello AWS Lily (Amazon Connect)
+## Hello Amazon Connect
 
 The Hello example demonstrates the simplest possible interaction with the Amazon Connect service by calling the **ListInstances** action.
 
@@ -205,8 +205,8 @@ This feature enables more efficient contact center workflows by providing agents
 
 | Action/Scenario | Metadata File | Metadata Key |
 |---|---|---|
-| AWS Lily Hello | connect_metadata.yaml | connect_Hello |
-| AWS Lily Cases on Contact Scenario | connect_metadata.yaml | connect_Scenario_CasesOnContact |
+| Hello Amazon Connect | connect_metadata.yaml | connect_Hello |
+| Cases on Contact Scenario | connect_metadata.yaml | connect_Scenario_CasesOnContact |
 | ListInstances | connect_metadata.yaml | connect_ListInstances |
 | DescribeContact | connect_metadata.yaml | connect_DescribeContact |
 | SearchContacts | connect_metadata.yaml | connect_SearchContacts |
