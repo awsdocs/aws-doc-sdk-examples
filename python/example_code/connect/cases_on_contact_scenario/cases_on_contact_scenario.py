@@ -21,12 +21,18 @@ The scenario performs the following steps:
 """
 
 import logging
+import os
+import sys
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from botocore.exceptions import ClientError
 
 from connect_wrapper import ConnectWrapper
+
+# Add relative path to include demo_tools in this code example without need for setup.
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))
+import demo_tools.question as q  # noqa
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +127,7 @@ class CasesOnContactScenario:
         """
         print("\nYou can enter a ContactId of a contact that is linked to a case.")
         print("A contact linked to a case is the best input for this scenario.")
-        user_input = input(
+        user_input = q.ask(
             "Enter a ContactId (or press Enter to search for recent contacts): "
         ).strip()
         return user_input if user_input else None

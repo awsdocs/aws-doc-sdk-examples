@@ -2,16 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Unit tests for the Cases on Contact scenario. The wrapper is mocked, so no AWS
-calls are made.
+Unit tests for the Cases on Contact scenario.
 """
 
-from unittest.mock import MagicMock, patch
-
+import boto3
 import pytest
-from botocore.exceptions import ClientError
+from botocore.stub import ANY
 
 from cases_on_contact_scenario import MAX_CONTACTS_TO_CHECK, CasesOnContactScenario
+from connect_wrapper import ConnectWrapper
 
 INSTANCE_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 ACTIVE_INSTANCE = {
@@ -22,108 +21,138 @@ ACTIVE_INSTANCE = {
 CASES = [{"CaseId": "case-1", "CaseReferenceNumber": "REF12345"}]
 
 
-def client_error(code):
-    return ClientError({"Error": {"Code": code, "Message": "boom"}}, "DescribeContact")
+class ScenarioManager:
+    """Builds a scenario that runs against a stubbed Amazon Connect client."""
+
+    def __init__(self, make_stubber):
+        client = boto3.client("connect", region_name="us-east-1")
+        self.stubber = make_stubber(client)
+        self.scenario = CasesOnContactScenario(ConnectWrapper(client))
+
+    def stub_instance(self):
+        self.stubber.stub_list_instances([ACTIVE_INSTANCE])
+
+    def stub_search(self, contact_ids):
+        self.stubber.stub_search_contacts(
+            INSTANCE_ID,
+            ANY,
+            ANY,
+            [{"Id": contact_id} for contact_id in contact_ids],
+            max_results=MAX_CONTACTS_TO_CHECK,
+        )
+
+    def stub_describe(self, contact_id, contact=None, error_code=None):
+        self.stubber.stub_describe_contact(
+            INSTANCE_ID, contact_id, contact, error_code=error_code
+        )
 
 
-@pytest.fixture
-def wrapper():
-    mock_wrapper = MagicMock()
-    mock_wrapper.list_instances.return_value = [ACTIVE_INSTANCE]
-    return mock_wrapper
+@pytest.fixture(name="manager")
+def fixture_manager(make_stubber):
+    return ScenarioManager(make_stubber)
 
 
-def test_no_active_instances(wrapper, capsys):
-    wrapper.list_instances.return_value = [
-        {"Id": "x", "InstanceStatus": "CREATION_FAILED"}
-    ]
-    CasesOnContactScenario(wrapper).run(contact_id="c-1")
+def test_no_active_instances(manager, capsys):
+    manager.stubber.stub_list_instances(
+        [{"Id": "x", "InstanceStatus": "CREATION_FAILED"}]
+    )
+
+    manager.scenario.run(contact_id="c-1")
+
     assert "No active Amazon Connect instances" in capsys.readouterr().out
-    wrapper.describe_contact.assert_not_called()
-    wrapper.search_contacts.assert_not_called()
 
 
-def test_supplied_contact_with_cases(wrapper, capsys):
-    wrapper.describe_contact.return_value = {
-        "Channel": "VOICE",
-        "InitiationMethod": "INBOUND",
-        "Cases": CASES,
-    }
-    CasesOnContactScenario(wrapper).run(contact_id="c-1")
+def test_supplied_contact_with_cases(manager, capsys):
+    manager.stub_instance()
+    manager.stub_describe(
+        "c-1",
+        {
+            "Id": "c-1",
+            "Channel": "VOICE",
+            "InitiationMethod": "INBOUND",
+            "Cases": CASES,
+        },
+    )
+
+    manager.scenario.run(contact_id="c-1")
+
     out = capsys.readouterr().out
     assert "case-1" in out
     assert "REF12345" in out
-    wrapper.describe_contact.assert_called_once_with(
-        instance_id=INSTANCE_ID, contact_id="c-1"
-    )
-    wrapper.search_contacts.assert_not_called()
 
 
-def test_supplied_contact_without_cases(wrapper, capsys):
-    wrapper.describe_contact.return_value = {"Channel": "CHAT"}
-    CasesOnContactScenario(wrapper).run(contact_id="c-1")
+def test_supplied_contact_without_cases(manager, capsys):
+    manager.stub_instance()
+    manager.stub_describe("c-1", {"Id": "c-1", "Channel": "CHAT"})
+
+    manager.scenario.run(contact_id="c-1")
+
     assert "No cases are associated" in capsys.readouterr().out
 
 
-def test_supplied_contact_not_found(wrapper, capsys):
-    wrapper.describe_contact.side_effect = client_error("ResourceNotFoundException")
-    CasesOnContactScenario(wrapper).run(contact_id="c-1")
+def test_supplied_contact_not_found(manager, capsys):
+    manager.stub_instance()
+    manager.stub_describe("c-1", error_code="ResourceNotFoundException")
+
+    manager.scenario.run(contact_id="c-1")
+
     assert "Couldn't describe that contact" in capsys.readouterr().out
 
 
-def test_prompt_blank_triggers_search(wrapper):
-    wrapper.search_contacts.return_value = []
-    with patch("builtins.input", return_value=""):
-        CasesOnContactScenario(wrapper).run()
-    wrapper.search_contacts.assert_called_once()
-    assert wrapper.search_contacts.call_args.kwargs["max_items"] == (
-        MAX_CONTACTS_TO_CHECK
-    )
+def test_prompt_contact_id_skips_search(manager, input_mocker, capsys):
+    input_mocker.mock_answers(["c-9"])
+    manager.stub_instance()
+    manager.stub_describe("c-9", {"Id": "c-9", "Cases": CASES})
+
+    manager.scenario.run()
+
+    assert "REF12345" in capsys.readouterr().out
 
 
-def test_prompt_contact_id_skips_search(wrapper):
-    wrapper.describe_contact.return_value = {"Cases": CASES}
-    with patch("builtins.input", return_value="c-9"):
-        CasesOnContactScenario(wrapper).run()
-    wrapper.search_contacts.assert_not_called()
-    wrapper.describe_contact.assert_called_once_with(
-        instance_id=INSTANCE_ID, contact_id="c-9"
-    )
+def test_search_no_contacts(manager, input_mocker, capsys):
+    input_mocker.mock_answers([""])
+    manager.stub_instance()
+    manager.stub_search([])
 
+    manager.scenario.run()
 
-def test_search_no_contacts(wrapper, capsys):
-    wrapper.search_contacts.return_value = []
-    with patch("builtins.input", return_value=""):
-        CasesOnContactScenario(wrapper).run()
     assert "No contacts found" in capsys.readouterr().out
-    wrapper.describe_contact.assert_not_called()
 
 
-def test_search_stops_at_first_contact_with_cases(wrapper, capsys):
-    wrapper.search_contacts.return_value = [{"Id": "c-1"}, {"Id": "c-2"}, {"Id": "c-3"}]
-    wrapper.describe_contact.side_effect = [{}, {"Cases": CASES}, {"Cases": CASES}]
-    with patch("builtins.input", return_value=""):
-        CasesOnContactScenario(wrapper).run()
-    assert wrapper.describe_contact.call_count == 2
+def test_search_stops_at_first_contact_with_cases(manager, input_mocker, capsys):
+    input_mocker.mock_answers([""])
+    manager.stub_instance()
+    manager.stub_search(["c-1", "c-2", "c-3"])
+    manager.stub_describe("c-1")
+    manager.stub_describe("c-2", {"Id": "c-2", "Cases": CASES})
+    # c-3 is not stubbed. Describing it would fail the test.
+
+    manager.scenario.run()
+
     assert "case-1" in capsys.readouterr().out
 
 
-def test_search_skips_contact_that_fails_to_describe(wrapper, capsys):
-    wrapper.search_contacts.return_value = [{"Id": "c-1"}, {"Id": "c-2"}]
-    wrapper.describe_contact.side_effect = [
-        client_error("ThrottlingException"),
-        {"Cases": CASES},
-    ]
-    with patch("builtins.input", return_value=""):
-        CasesOnContactScenario(wrapper).run()
+def test_search_skips_contact_that_fails_to_describe(manager, input_mocker, capsys):
+    input_mocker.mock_answers([""])
+    manager.stub_instance()
+    manager.stub_search(["c-1", "c-2"])
+    manager.stub_describe("c-1", error_code="ThrottlingException")
+    manager.stub_describe("c-2", {"Id": "c-2", "Cases": CASES})
+
+    manager.scenario.run()
+
     out = capsys.readouterr().out
     assert "Skipping it" in out
     assert "REF12345" in out
 
 
-def test_search_none_have_cases(wrapper, capsys):
-    wrapper.search_contacts.return_value = [{"Id": "c-1"}, {"Id": "c-2"}]
-    wrapper.describe_contact.return_value = {}
-    with patch("builtins.input", return_value=""):
-        CasesOnContactScenario(wrapper).run()
+def test_search_none_have_cases(manager, input_mocker, capsys):
+    input_mocker.mock_answers([""])
+    manager.stub_instance()
+    manager.stub_search(["c-1", "c-2"])
+    manager.stub_describe("c-1")
+    manager.stub_describe("c-2")
+
+    manager.scenario.run()
+
     assert "none have associated cases" in capsys.readouterr().out
