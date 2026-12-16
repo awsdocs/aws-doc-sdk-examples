@@ -30,11 +30,27 @@ connect_DescribeContact:
                 - python.example_code.connect.DescribeContact
   services:
     connect: {DescribeContact}
+connect_ListInstances:
+  title: List &CON; instances using an &AWS; SDK
+  title_abbrev: List instances
+  synopsis: list your &CON; instances.
+  category: Actions
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect/acs_describe_contact_api_contact_lens_section_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.ListInstances
+  services:
+    connect: {ListInstances}
 connect_Scenario_DescribeContactContactLens:
   title: Retrieve Contact Lens analytics configuration using &CON;
   title_abbrev: Retrieve Contact Lens analytics configuration
   synopsis: retrieve and inspect the Contact Lens conversational analytics configuration from the DescribeContact API response.
-  category: Basics
+  category: Scenarios
   synopsis_list:
     - List &CON; instances and select one.
     - Call DescribeContact to retrieve contact details with Contact Lens configuration.

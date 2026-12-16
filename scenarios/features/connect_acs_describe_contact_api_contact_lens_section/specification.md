@@ -109,5 +109,6 @@ The integration test uses the CloudFormation stack above. On each run it:
 | Action/Scenario | Metadata File | Metadata Key |
 |-----------------|---------------|--------------|
 | Hello Amazon Connect (`ListInstances`) | connect_metadata.yaml | connect_Hello |
+| `ListInstances` | connect_metadata.yaml | connect_ListInstances |
 | `DescribeContact` | connect_metadata.yaml | connect_DescribeContact |
 | Retrieve Contact Lens analytics configuration | connect_metadata.yaml | connect_Scenario_DescribeContactContactLens |

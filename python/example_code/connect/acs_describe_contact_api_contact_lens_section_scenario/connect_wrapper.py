@@ -86,6 +86,7 @@ class ConnectWrapper:
 
     # snippet-end:[python.example_code.connect.DescribeContact]
 
+    # snippet-start:[python.example_code.connect.ListInstances]
     def list_instances(self) -> list:
         """
         Lists Amazon Connect instances in the account.
@@ -105,6 +106,8 @@ class ConnectWrapper:
                 err.response["Error"]["Message"],
             )
             raise
+
+    # snippet-end:[python.example_code.connect.ListInstances]
 
     @staticmethod
     def extract_analytics_configuration(contact: dict) -> Optional[dict]:
