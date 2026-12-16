@@ -49,10 +49,10 @@ deploy the CloudFormation template in
 
 - [Hello Amazon Connect](acs_describe_contact_api_contact_lens_section_scenario/connect_hello.py#L17) (`ListInstances`)
 
+### Scenarios
 
-### Basics
-
-Code examples that show you how to perform the essential operations within a service.
+Code examples that show you how to accomplish a specific task by calling multiple
+functions within the same service.
 
 - [Retrieve Contact Lens analytics configuration](acs_describe_contact_api_contact_lens_section_scenario/acs_describe_contact_api_contact_lens_section_scenario.py)
 
@@ -60,6 +60,7 @@ Code examples that show you how to perform the essential operations within a ser
 _Actions_ are code excerpts from larger programs and must be run in context. While actions show you how to call individual service functions, you can see actions in context in their related scenarios.
 
 - [DescribeContact](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L47)
+- [ListInstances](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L89)
 
 
 <!--custom.examples.start-->
@@ -81,6 +82,7 @@ This example shows you how to get started using Amazon Connect.
 python acs_describe_contact_api_contact_lens_section_scenario/connect_hello.py
 ```
 
+
 #### Retrieve Contact Lens analytics configuration
 
 This example shows you how to retrieve and inspect the Contact Lens conversational analytics configuration from the DescribeContact API response.
@@ -90,8 +92,8 @@ This example shows you how to retrieve and inspect the Contact Lens conversation
 - Extract and inspect the analytics configuration including language, redaction, sentiment, summary, and channel settings.
 - Display a summary of the full analytics configuration.
 
-<!--custom.basic_prereqs.connect_Scenario_DescribeContactContactLens.start-->
-<!--custom.basic_prereqs.connect_Scenario_DescribeContactContactLens.end-->
+<!--custom.scenario_prereqs.connect_Scenario_DescribeContactContactLens.start-->
+<!--custom.scenario_prereqs.connect_Scenario_DescribeContactContactLens.end-->
 
 Start the example by running the following at a command prompt:
 
@@ -100,9 +102,8 @@ python acs_describe_contact_api_contact_lens_section_scenario/acs_describe_conta
 ```
 
 
-<!--custom.basics.connect_Scenario_DescribeContactContactLens.start-->
-<!--custom.basics.connect_Scenario_DescribeContactContactLens.end-->
-
+<!--custom.scenarios.connect_Scenario_DescribeContactContactLens.start-->
+<!--custom.scenarios.connect_Scenario_DescribeContactContactLens.end-->
 
 ### Tests
 
