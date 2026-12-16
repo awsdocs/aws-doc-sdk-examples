@@ -25,7 +25,7 @@ export const main = async ({ bucketName, keys }) => {
         },
       }),
     );
-    for (const key in keys) {
+    for (const key of keys) {
       await waitUntilObjectNotExists(
         { client },
         { Bucket: bucketName, Key: key },
