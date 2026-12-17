@@ -1,0 +1,101 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Resources for the Amazon S3 Access Grants cross-account scenario: a private
+  S3 bucket, the IAM role that S3 Access Grants assumes to vend credentials,
+  and a grantee IAM role that stands in for the principal in Account B.
+
+Resources:
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # The role that S3 Access Grants assumes to vend temporary credentials for
+  # the registered location.
+  DataAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: access-grants.s3.amazonaws.com
+            Action:
+              - sts:AssumeRole
+              - sts:SetSourceIdentity
+              - sts:SetContext
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:s3:${AWS::Region}:${AWS::AccountId}:access-grants/default
+      Policies:
+        - PolicyName: AccessGrantsDataAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:GetObjectAcl
+                  - s3:GetObjectVersionAcl
+                  - s3:ListMultipartUploadParts
+                  - s3:PutObject
+                  - s3:PutObjectAcl
+                  - s3:PutObjectVersionAcl
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                  - s3:AbortMultipartUpload
+                Resource: !Sub ${DataBucket.Arn}/*
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource: !GetAtt DataBucket.Arn
+
+  # Stands in for the IAM role in Account B. In this template it lives in the
+  # same account, so the account root can assume it. For a real second
+  # account, create an equivalent role there and trust the caller.
+  GranteeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: CallAccessGrantsInstance
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListCallerAccessGrants
+                  - s3:GetDataAccess
+                Resource: !Sub arn:${AWS::Partition}:s3:${AWS::Region}:${AWS::AccountId}:access-grants/default
+
+Outputs:
+  BucketName:
+    Description: The S3 bucket that holds the shared data.
+    Value: !Ref DataBucket
+  DataAccessRoleArn:
+    Description: The role that S3 Access Grants assumes to vend credentials.
+    Value: !GetAtt DataAccessRole.Arn
+  GranteeRoleArn:
+    Description: The IAM role that receives the access grant.
+    Value: !GetAtt GranteeRole.Arn
