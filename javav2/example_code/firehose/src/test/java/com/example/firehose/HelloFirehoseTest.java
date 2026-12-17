@@ -3,15 +3,19 @@
 
 package com.example.firehose;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.firehose.FirehoseClient;
 import software.amazon.awssdk.services.firehose.model.FirehoseException;
-import software.amazon.awssdk.services.firehose.model.ListDeliveryStreamsRequest;
 import software.amazon.awssdk.services.firehose.model.ListDeliveryStreamsResponse;
 
 import java.io.ByteArrayOutputStream;
@@ -20,112 +24,115 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@ResourceLock(Resources.SYSTEM_OUT)
+@ResourceLock(Resources.SYSTEM_ERR)
 class HelloFirehoseTest {
-
+    @Mock
+    private MockedStatic<FirehoseClient> clientFactory;
     @Mock
     private FirehoseClient firehoseClient;
 
+    private PrintStream originalOut;
+    private PrintStream originalErr;
+    private final ByteArrayOutputStream output = new ByteArrayOutputStream();
     private final ByteArrayOutputStream errors = new ByteArrayOutputStream();
-    private final PrintStream err = new PrintStream(errors, true, StandardCharsets.UTF_8);
 
-    @Test
-    void listDeliveryStreams_returnsStreamNames() {
-        ListDeliveryStreamsResponse response = ListDeliveryStreamsResponse.builder()
-                .deliveryStreamNames("stream-alpha", "stream-beta", "stream-gamma")
-                .hasMoreDeliveryStreams(false)
-                .build();
+    @BeforeEach
+    void captureOutput() {
+        originalOut = System.out;
+        originalErr = System.err;
+        System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+        System.setErr(new PrintStream(errors, true, StandardCharsets.UTF_8));
+    }
 
-        when(firehoseClient.listDeliveryStreams(any(ListDeliveryStreamsRequest.class)))
-                .thenReturn(response);
-
-        List<String> result = HelloFirehose.listDeliveryStreams(firehoseClient);
-
-        assertEquals(3, result.size());
-        assertEquals("stream-alpha", result.get(0));
-        assertEquals("stream-beta", result.get(1));
-        assertEquals("stream-gamma", result.get(2));
+    @AfterEach
+    void restoreOutput() {
+        System.setOut(originalOut);
+        System.setErr(originalErr);
     }
 
     @Test
-    void listDeliveryStreams_emptyList() {
-        ListDeliveryStreamsResponse response = ListDeliveryStreamsResponse.builder()
-                .deliveryStreamNames(List.of())
-                .hasMoreDeliveryStreams(false)
-                .build();
+    void printsStreamNamesInOrder() {
+        clientFactory.when(FirehoseClient::create).thenReturn(firehoseClient);
+        when(firehoseClient.listDeliveryStreams()).thenReturn(ListDeliveryStreamsResponse.builder()
+                .deliveryStreamNames("stream-alpha", "stream-beta").hasMoreDeliveryStreams(false).build());
 
-        when(firehoseClient.listDeliveryStreams(any(ListDeliveryStreamsRequest.class)))
-                .thenReturn(response);
-
-        List<String> result = HelloFirehose.listDeliveryStreams(firehoseClient);
-
-        assertTrue(result.isEmpty());
+        assertEquals(0, HelloFirehose.listDeliveryStreams());
+        assertEquals(List.of("Hello, Amazon Data Firehose! Here are your delivery streams:",
+                "  - stream-alpha", "  - stream-beta"), output.toString(StandardCharsets.UTF_8).lines().toList());
+        verify(firehoseClient).close();
     }
 
     @Test
-    void listDeliveryStreams_hasMoreStreams() {
-        ListDeliveryStreamsResponse response = ListDeliveryStreamsResponse.builder()
-                .deliveryStreamNames("stream-one")
-                .hasMoreDeliveryStreams(true)
-                .build();
+    void explainsAnEmptyList() {
+        clientFactory.when(FirehoseClient::create).thenReturn(firehoseClient);
+        when(firehoseClient.listDeliveryStreams()).thenReturn(ListDeliveryStreamsResponse.builder()
+                .deliveryStreamNames(List.of()).hasMoreDeliveryStreams(false).build());
 
-        when(firehoseClient.listDeliveryStreams(any(ListDeliveryStreamsRequest.class)))
-                .thenReturn(response);
-
-        List<String> result = HelloFirehose.listDeliveryStreams(firehoseClient);
-
-        assertEquals(1, result.size());
-        assertEquals("stream-one", result.get(0));
+        assertEquals(0, HelloFirehose.listDeliveryStreams());
+        assertEquals(List.of("No Firehose delivery streams found in this account/region."),
+                output.toString(StandardCharsets.UTF_8).lines().toList());
     }
 
     @Test
-    void listDeliveryStreams_throwsFirehoseException() {
-        when(firehoseClient.listDeliveryStreams(any(ListDeliveryStreamsRequest.class)))
-                .thenThrow(FirehoseException.builder()
-                        .message("Access denied")
-                        .build());
+    void printsTheMoreStreamsNoticeAfterTheLastName() {
+        clientFactory.when(FirehoseClient::create).thenReturn(firehoseClient);
+        when(firehoseClient.listDeliveryStreams()).thenReturn(ListDeliveryStreamsResponse.builder()
+                .deliveryStreamNames("stream-one").hasMoreDeliveryStreams(true).build());
 
-        assertThrows(FirehoseException.class,
-                () -> HelloFirehose.listDeliveryStreams(firehoseClient));
+        assertEquals(0, HelloFirehose.listDeliveryStreams());
+        assertEquals(List.of("Hello, Amazon Data Firehose! Here are your delivery streams:", "  - stream-one",
+                "Note: additional delivery streams exist beyond those listed above."),
+                output.toString(StandardCharsets.UTF_8).lines().toList());
     }
 
     @Test
-    void run_reportsTheMissingPermissionOnceAndClosesTheClient() {
+    void reportsTheMissingPermissionOnceAndClosesTheClient() {
         var denied = FirehoseException.builder()
                 .awsErrorDetails(AwsErrorDetails.builder().errorCode("AccessDeniedException").build())
                 .message("Access denied").statusCode(403).build();
-        when(firehoseClient.listDeliveryStreams(any(ListDeliveryStreamsRequest.class))).thenThrow(denied);
+        clientFactory.when(FirehoseClient::create).thenReturn(firehoseClient);
+        when(firehoseClient.listDeliveryStreams()).thenThrow(denied);
 
-        assertEquals(1, HelloFirehose.run(() -> firehoseClient, err));
+        assertEquals(1, HelloFirehose.listDeliveryStreams());
         assertEquals(List.of("Access denied. Check that your IAM policy allows firehose:ListDeliveryStreams."),
                 errors.toString(StandardCharsets.UTF_8).lines().toList());
         verify(firehoseClient).close();
     }
 
     @Test
-    void run_preservesOtherServiceErrors() {
+    void preservesOtherServiceErrorsAndClosesTheClient() {
         var failure = FirehoseException.builder().message("Service unavailable").build();
-        when(firehoseClient.listDeliveryStreams(any(ListDeliveryStreamsRequest.class))).thenThrow(failure);
+        clientFactory.when(FirehoseClient::create).thenReturn(firehoseClient);
+        when(firehoseClient.listDeliveryStreams()).thenThrow(failure);
 
-        assertEquals(1, HelloFirehose.run(() -> firehoseClient, err));
+        assertEquals(1, HelloFirehose.listDeliveryStreams());
         assertEquals(List.of("Firehose could not list delivery streams: " + failure.getMessage()),
                 errors.toString(StandardCharsets.UTF_8).lines().toList());
+        verify(firehoseClient).close();
     }
 
     @Test
-    void run_explainsClientConfigurationFailures() {
-        int status = HelloFirehose.run(() -> {
-            throw SdkClientException.create("Unable to load region");
-        }, err);
+    void explainsClientConfigurationFailuresWithTheSdkReason() {
+        clientFactory.when(FirehoseClient::create).thenThrow(SdkClientException.create("Unable to load region"));
 
-        assertEquals(1, status);
-        assertTrue(errors.toString(StandardCharsets.UTF_8)
-                .contains("Check your AWS Region, credentials, and network connection."));
+        assertEquals(1, HelloFirehose.listDeliveryStreams());
+        assertEquals(List.of("Check your AWS Region, credentials, and network connection. "
+                + "AWS SDK error: Unable to load region"), errors.toString(StandardCharsets.UTF_8).lines().toList());
+    }
+
+    @Test
+    void reportsRequestTimeClientFailuresAndClosesTheClient() {
+        clientFactory.when(FirehoseClient::create).thenReturn(firehoseClient);
+        when(firehoseClient.listDeliveryStreams()).thenThrow(SdkClientException.create("Unable to load credentials"));
+
+        assertEquals(1, HelloFirehose.listDeliveryStreams());
+        assertEquals(List.of("Check your AWS Region, credentials, and network connection. "
+                + "AWS SDK error: Unable to load credentials"), errors.toString(StandardCharsets.UTF_8).lines().toList());
+        verify(firehoseClient).close();
     }
 }
