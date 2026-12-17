@@ -54,7 +54,7 @@ connect_Scenario_CasesOnContact:
   description: "&CONlong; Cases on Contact provides case association data directly in the Contact object returned by DescribeContact. Each contact can include a Cases field containing CaseId and CaseReferenceNumber entries, eliminating the need for separate lookups to the &CON; Cases service to determine which cases are linked to a contact interaction."
   title: Cases on Contact scenario for &CON; using an &AWS; SDK
   title_abbrev: Cases on Contact scenario
-  category: Basics
+  category: Scenarios
   synopsis_list:
     - List Amazon Connect instances and select an active instance.
     - Search for recent contacts in a time range using SearchContacts.

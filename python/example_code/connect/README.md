@@ -41,13 +41,6 @@ install command from that folder.
 - [Hello Amazon Connect](cases_on_contact_scenario/connect_hello.py#L17) (`ListInstances`)
 
 
-### Basics
-
-Code examples that show you how to perform the essential operations within a service.
-
-- [Cases on Contact scenario](cases_on_contact_scenario/cases_on_contact_scenario.py)
-
-
 ### Single actions
 
 Code excerpts that show you how to call individual service functions.
@@ -55,6 +48,13 @@ Code excerpts that show you how to call individual service functions.
 - [DescribeContact](cases_on_contact_scenario/connect_wrapper.py#L66)
 - [ListInstances](cases_on_contact_scenario/connect_wrapper.py#L41)
 - [SearchContacts](cases_on_contact_scenario/connect_wrapper.py#L96)
+
+### Scenarios
+
+Code examples that show you how to accomplish a specific task by calling multiple
+functions within the same service.
+
+- [Cases on Contact scenario](cases_on_contact_scenario/cases_on_contact_scenario.py)
 
 
 <!--custom.examples.start-->
@@ -76,6 +76,7 @@ This example shows you how to get started using Amazon Connect.
 python cases_on_contact_scenario/connect_hello.py
 ```
 
+
 #### Cases on Contact scenario
 
 This example shows you how to do the following:
@@ -85,8 +86,8 @@ This example shows you how to do the following:
 - Describe a contact using DescribeContact and inspect the Cases field.
 - Display case IDs and reference numbers associated with the contact.
 
-<!--custom.basic_prereqs.connect_Scenario_CasesOnContact.start-->
-<!--custom.basic_prereqs.connect_Scenario_CasesOnContact.end-->
+<!--custom.scenario_prereqs.connect_Scenario_CasesOnContact.start-->
+<!--custom.scenario_prereqs.connect_Scenario_CasesOnContact.end-->
 
 Start the example by running the following at a command prompt:
 
@@ -95,9 +96,8 @@ python cases_on_contact_scenario/cases_on_contact_scenario.py
 ```
 
 
-<!--custom.basics.connect_Scenario_CasesOnContact.start-->
-<!--custom.basics.connect_Scenario_CasesOnContact.end-->
-
+<!--custom.scenarios.connect_Scenario_CasesOnContact.start-->
+<!--custom.scenarios.connect_Scenario_CasesOnContact.end-->
 
 ### Tests
 
