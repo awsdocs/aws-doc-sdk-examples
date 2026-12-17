@@ -7,7 +7,6 @@ Purpose
     cross-account access grants scenario.
 """
 
-import json
 import logging
 from typing import Optional
 
@@ -57,9 +56,7 @@ class S3AccessGrantsWrapper:
                 AccountId=account_id
             )
             instance_arn = response.get("AccessGrantsInstanceArn", "")
-            logger.info(
-                "Created Access Grants instance: %s", instance_arn
-            )
+            logger.info("Created Access Grants instance: %s", instance_arn)
             return response
         except ClientError as error:
             if error.response["Error"]["Code"] == "AccessGrantsInstanceAlreadyExists":
@@ -69,6 +66,7 @@ class S3AccessGrantsWrapper:
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.CreateAccessGrantsInstance]
 
     # snippet-start:[python.example_code.s3-control.CreateAccessGrantsLocation]
@@ -108,12 +106,12 @@ class S3AccessGrantsWrapper:
                 == "AccessGrantsLocationAlreadyExistsError"
             ):
                 logger.error(
-                    "Access Grants location '%s' already exists for "
-                    "account %s.",
+                    "Access Grants location '%s' already exists for " "account %s.",
                     location_scope,
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.CreateAccessGrantsLocation]
 
     # snippet-start:[python.example_code.s3-control.PutAccessGrantsInstanceResourcePolicy]
@@ -150,6 +148,7 @@ class S3AccessGrantsWrapper:
                     "actions, and resource ARN."
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.PutAccessGrantsInstanceResourcePolicy]
 
     # snippet-start:[python.example_code.s3-control.CreateAccessGrant]
@@ -205,6 +204,7 @@ class S3AccessGrantsWrapper:
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.CreateAccessGrant]
 
     # snippet-start:[python.example_code.s3-control.ListCallerAccessGrants]
@@ -229,7 +229,7 @@ class S3AccessGrantsWrapper:
                  AccessGrantsInstanceNotExistsError).
         """
         try:
-            grants = list()
+            grants = []
             paginator = self.s3_control_client.get_paginator(
                 "list_caller_access_grants"
             )
@@ -240,7 +240,7 @@ class S3AccessGrantsWrapper:
                 params["GrantScope"] = grant_scope
             page_iterator = paginator.paginate(**params)
             for page in page_iterator:
-                grants.extend(page.get("CallerAccessGrantsList", list()))
+                grants.extend(page.get("CallerAccessGrantsList", []))
             logger.info(
                 "Listed %d caller access grants for account %s.",
                 len(grants),
@@ -248,10 +248,7 @@ class S3AccessGrantsWrapper:
             )
             return grants
         except ClientError as error:
-            if (
-                error.response["Error"]["Code"]
-                == "AccessGrantsInstanceNotExistsError"
-            ):
+            if error.response["Error"]["Code"] == "AccessGrantsInstanceNotExistsError":
                 logger.error(
                     "No Access Grants instance exists for account %s. "
                     "Verify the AccountId and that an instance has been "
@@ -259,6 +256,7 @@ class S3AccessGrantsWrapper:
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.ListCallerAccessGrants]
 
     # snippet-start:[python.example_code.s3-control.GetDataAccess]
@@ -304,10 +302,7 @@ class S3AccessGrantsWrapper:
             )
             return response
         except ClientError as error:
-            if (
-                error.response["Error"]["Code"]
-                == "AccessGrantsInstanceNotExistsError"
-            ):
+            if error.response["Error"]["Code"] == "AccessGrantsInstanceNotExistsError":
                 logger.error(
                     "No Access Grants instance exists for account %s. "
                     "Confirm the instance exists and the resource policy "
@@ -315,6 +310,7 @@ class S3AccessGrantsWrapper:
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.GetDataAccess]
 
     # snippet-start:[python.example_code.s3-control.DeleteAccessGrant]
@@ -333,10 +329,7 @@ class S3AccessGrantsWrapper:
             )
             logger.info("Deleted access grant: %s", access_grant_id)
         except ClientError as error:
-            if (
-                error.response["Error"]["Code"]
-                == "AccessGrantsInstanceNotExistsError"
-            ):
+            if error.response["Error"]["Code"] == "AccessGrantsInstanceNotExistsError":
                 logger.error(
                     "The Access Grants instance or grant '%s' does not exist "
                     "for account %s.",
@@ -344,6 +337,7 @@ class S3AccessGrantsWrapper:
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.DeleteAccessGrant]
 
     # snippet-start:[python.example_code.s3-control.DeleteAccessGrantsLocation]
@@ -368,16 +362,14 @@ class S3AccessGrantsWrapper:
                 access_grants_location_id,
             )
         except ClientError as error:
-            if (
-                error.response["Error"]["Code"]
-                == "AccessGrantsLocationNotEmptyError"
-            ):
+            if error.response["Error"]["Code"] == "AccessGrantsLocationNotEmptyError":
                 logger.error(
                     "The location '%s' still has associated grants. "
                     "Delete all grants first.",
                     access_grants_location_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.DeleteAccessGrantsLocation]
 
     # snippet-start:[python.example_code.s3-control.DeleteAccessGrantsInstance]
@@ -390,22 +382,18 @@ class S3AccessGrantsWrapper:
                  AccessGrantsInstanceNotEmptyError).
         """
         try:
-            self.s3_control_client.delete_access_grants_instance(
-                AccountId=account_id
-            )
+            self.s3_control_client.delete_access_grants_instance(AccountId=account_id)
             logger.info(
                 "Deleted Access Grants instance for account %s.",
                 account_id,
             )
         except ClientError as error:
-            if (
-                error.response["Error"]["Code"]
-                == "AccessGrantsInstanceNotEmptyError"
-            ):
+            if error.response["Error"]["Code"] == "AccessGrantsInstanceNotEmptyError":
                 logger.error(
                     "The Access Grants instance for account %s still has "
                     "registered locations. Delete all locations first.",
                     account_id,
                 )
             raise
+
     # snippet-end:[python.example_code.s3-control.DeleteAccessGrantsInstance]

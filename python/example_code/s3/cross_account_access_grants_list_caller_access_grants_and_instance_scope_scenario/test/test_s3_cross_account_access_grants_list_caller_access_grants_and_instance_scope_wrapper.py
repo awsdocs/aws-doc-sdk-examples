@@ -20,7 +20,7 @@ from botocore.stub import Stubber
 from s3_control_access_grants_wrapper import S3AccessGrantsWrapper
 
 # ---------------------------------------------------------------------------
-# Shared test constants — all satisfy S3 Control service-model constraints.
+# Shared test constants - all satisfy S3 Control service-model constraints.
 # ---------------------------------------------------------------------------
 ACCOUNT_A_ID = "123456789012"
 ACCOUNT_B_ID = "210987654321"
@@ -31,12 +31,9 @@ LOCATION_ID = "abcdef01-2345-6789-abcd-ef0123456789"
 GRANT_ID = "fedcba98-7654-3210-fedc-ba9876543210"
 INSTANCE_ARN = "arn:aws:s3:us-east-1:123456789012:access-grants/default"
 LOCATION_ARN = (
-    "arn:aws:s3:us-east-1:123456789012:access-grants/default/location/"
-    + LOCATION_ID
+    "arn:aws:s3:us-east-1:123456789012:access-grants/default/location/" + LOCATION_ID
 )
-GRANT_ARN = (
-    "arn:aws:s3:us-east-1:123456789012:access-grants/default/grant/" + GRANT_ID
-)
+GRANT_ARN = "arn:aws:s3:us-east-1:123456789012:access-grants/default/grant/" + GRANT_ID
 TIMESTAMP = datetime(2025, 1, 15, 12, 0, 0, tzinfo=timezone.utc)
 
 RESOURCE_POLICY = json.dumps(
@@ -194,10 +191,7 @@ class TestPutAccessGrantsInstanceResourcePolicy:
                 wrapper.put_access_grants_instance_resource_policy(
                     ACCOUNT_A_ID, RESOURCE_POLICY
                 )
-            assert (
-                exc_info.value.response["Error"]["Code"]
-                == "InvalidResourcePolicy"
-            )
+            assert exc_info.value.response["Error"]["Code"] == "InvalidResourcePolicy"
 
 
 # ===========================================================================
@@ -262,9 +256,7 @@ class TestCreateAccessGrant:
                     "GranteeIdentifier": GRANTEE_ARN,
                 },
                 "Permission": "READWRITE",
-                "AccessGrantsLocationConfiguration": {
-                    "S3SubPrefix": "projects/teamB/"
-                },
+                "AccessGrantsLocationConfiguration": {"S3SubPrefix": "projects/teamB/"},
             },
         )
         with stubber:
@@ -303,8 +295,7 @@ class TestCreateAccessGrant:
                     permission="READ",
                 )
             assert (
-                exc_info.value.response["Error"]["Code"]
-                == "AccessGrantAlreadyExists"
+                exc_info.value.response["Error"]["Code"] == "AccessGrantAlreadyExists"
             )
 
 
@@ -522,9 +513,7 @@ class TestDeleteAccessGrantsLocation:
         )
         with stubber:
             with pytest.raises(Exception) as exc_info:
-                wrapper.delete_access_grants_location(
-                    ACCOUNT_A_ID, LOCATION_ID
-                )
+                wrapper.delete_access_grants_location(ACCOUNT_A_ID, LOCATION_ID)
             assert (
                 exc_info.value.response["Error"]["Code"]
                 == "AccessGrantsLocationNotEmptyError"

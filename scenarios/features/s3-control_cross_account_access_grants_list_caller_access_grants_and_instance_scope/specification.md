@@ -2,16 +2,14 @@
 
 This specification describes a scenario that demonstrates the new cross-account access grants feature in Amazon S3 Access Grants. The scenario shows how to configure an S3 Access Grants instance to allow cross-account access using the new `InstanceScope` parameter on `ListCallerAccessGrants` and `GetDataAccess` operations. This feature enables callers in one AWS account to discover and use access grants from S3 Access Grants instances in other AWS accounts, simplifying cross-account S3 data access management.
 
-**DRAFT** — This specification is a draft and may change during implementation.
-
 ### Resources
 
-- Two AWS accounts: Account A (grantor/data owner) and Account B (grantee/data consumer)
-- An S3 bucket in Account A containing data to share
-- An IAM role in Account A for S3 Access Grants location registration
-- An IAM role or user in Account B that will be the grantee
+- Account A (grantor/data owner) and Account B (grantee/data consumer). The scenario also runs in a single account, where that one account plays both roles.
+- A private S3 bucket in Account A containing data to share
+- An IAM role in Account A that S3 Access Grants assumes to vend credentials
+- An IAM role in Account B that will be the grantee, and that the caller can assume
 
-Create resources with a cloud formation stack, and prompt the user to clean up the stack at the end of the scenario. Allow the user to input account ids if needed.
+Create the resources with a CloudFormation stack, using the template in the example folder (`setup.yaml`). Reuse the stack if it already exists. Prompt the user to delete the stack at the end of the scenario, and only delete a stack that the scenario created. The template creates both roles in the caller's account, so the scenario works in one account. To use a real second account, create an equivalent grantee role there.
 
 ### Relevant documentation
 
@@ -48,10 +46,11 @@ This scenario demonstrates cross-account S3 data access using S3 Access Grants w
 
 #### Prerequisites
 
-1. Two AWS accounts are available (Account A and Account B).
-2. An S3 bucket exists in Account A with sample data objects.
-3. An IAM role exists in Account A with permissions for S3 Access Grants to assume (with `sts:AssumeRole` in its trust policy). This role must have S3 permissions on the target bucket.
-4. An IAM principal (user or role) exists in Account B that will act as the grantee. This principal must have IAM permissions to call `s3:ListCallerAccessGrants` and `s3:GetDataAccess`.
+1. The CloudFormation stack from the Resources section is deployed. It provides the bucket, the data access role, and the grantee role.
+2. The data access role trusts `access-grants.s3.amazonaws.com` (`sts:AssumeRole`, `sts:SetSourceIdentity`, `sts:SetContext`) and has S3 permissions on the bucket.
+3. The grantee role has IAM permissions to call `s3:ListCallerAccessGrants` and `s3:GetDataAccess`, and the caller can assume it.
+4. The account has no S3 Access Grants instance in the Region. There can be only one instance per Region per account, and the scenario deletes the instance it creates.
+5. Upload a sample object (`shared-data/hello.txt`) to the bucket before Step 1.
 
 ### Step 1: Create an S3 Access Grants instance in Account A
 
@@ -105,7 +104,7 @@ Call `CreateAccessGrant` to create a grant that gives Account B's IAM principal 
 
 - **AccountId** (required): Account A's account ID.
 - **AccessGrantsLocationId** (required): The location ID from Step 2.
-- **AccessGrantsLocationConfiguration** (optional): Contains `S3SubPrefix` to narrow the grant scope within the registered location (e.g., `projects/teamB/`).
+- **AccessGrantsLocationConfiguration** (optional): Contains `S3SubPrefix` to narrow the grant scope within the registered location. The scenario uses `shared-data/*`.
 - **Grantee** (required): An object specifying:
   - `GranteeType`: `IAM` (for cross-account IAM principal).
   - `GranteeIdentifier`: The ARN of Account B's IAM role or user (e.g., `arn:aws:iam::<account-b-id>:role/CrossAccountRole`).
@@ -123,10 +122,10 @@ Call `CreateAccessGrant` to create a grant that gives Account B's IAM principal 
 
 ### Step 5: List cross-account access grants from Account B (using InstanceScope)
 
-From Account B, call `ListCallerAccessGrants` with the new `InstanceScope` parameter to discover grants that Account A has made available cross-account. This is the key new feature: previously, `ListCallerAccessGrants` could only list grants within the caller's own account. With the `InstanceScope` parameter, callers can discover grants from Access Grants instances in other accounts.
+Call AWS STS `AssumeRole` to assume the grantee role, so that requests are signed as Account B's principal. The grants are matched against the caller's identity, so the grantee's credentials are required for this step and the next. Then, as the grantee, call `ListCallerAccessGrants` with the new `InstanceScope` parameter to discover grants that Account A has made available cross-account. This is the key new feature: previously, `ListCallerAccessGrants` could only list grants within the caller's own account. With the `InstanceScope` parameter, callers can discover grants from Access Grants instances in other accounts.
 
 - **AccountId** (required): Account A's account ID (the grantor account that owns the Access Grants instance).
-- **InstanceScope** (new, optional): A parameter that controls the scope of instances to include when listing caller access grants. Use this parameter to include cross-account Access Grants instances in the results.
+- **InstanceScope** (new, optional): The scope of instances to list grants from. `SELF` lists grants from the instance of the account in the request. `ALL` also lists grants from instances shared with the caller's account, for example through AWS Resource Access Manager.
 - **GrantScope** (optional): An S3 path fragment to filter results (e.g., `s3://DOC-EXAMPLE-BUCKET/shared-data/`).
 - **AllowedByApplication** (optional): Filter to return only grants authorized for applications.
 - **MaxResults** (optional): Maximum number of results (0–1000).
@@ -136,6 +135,7 @@ From Account B, call `ListCallerAccessGrants` with the new `InstanceScope` param
 - `CallerAccessGrantsList` — An array of `ListCallerAccessGrantsEntry` objects, each containing:
   - `GrantScope` — The S3 path of the granted data.
   - `Permission` — The access level (`READ`, `WRITE`, or `READWRITE`).
+  - `AccessGrantsInstanceArn` — The ARN of the instance that holds the grant.
   - `ApplicationArn` — The application ARN, if applicable.
 - `NextToken` — Pagination token for additional results.
 
@@ -148,7 +148,7 @@ From Account B, call `GetDataAccess` with the new `InstanceScope` parameter to r
 - **AccountId** (required): Account A's account ID.
 - **Target** (required): The S3 URI of the data to access (e.g., `s3://DOC-EXAMPLE-BUCKET/shared-data/report.csv`). Must match or be within a grant scope discovered in Step 5.
 - **Permission** (required): The type of access — `READ`, `WRITE`, or `READWRITE`.
-- **InstanceScope** (new, optional): A parameter that specifies the scope of Access Grants instances to consider when matching grants. Use this to enable cross-account credential vending.
+- **InstanceScope** (new, optional): The scope of Access Grants instances to consider when matching grants. `SELF` or `ALL`. Use `ALL` for cross-account credential vending.
 - **TargetType** (optional): Set to `Object` if the target is a specific object path.
 - **Privilege** (optional): `Default` (scope of closest matching grant) or `Minimal` (scope exactly matching the requested target).
 - **DurationSeconds** (optional): Duration of the temporary credentials in seconds (900–43200, default 3600).
@@ -165,7 +165,7 @@ From Account B, call `GetDataAccess` with the new `InstanceScope` parameter to r
 
 ### Step 7: Access S3 data using the temporary credentials
 
-Use the temporary credentials obtained in Step 6 to access the S3 data in Account A. This step uses standard S3 operations (e.g., GetObject, PutObject) with the vended credentials and is outside the scope of the S3 Control API actions, but validates that the cross-account access grant works end-to-end.
+Use the temporary credentials obtained in Step 6 to call S3 `GetObject` on `shared-data/hello.txt` in Account A and print its content. This step is outside the scope of the S3 Control API actions, but validates that the access grant works end-to-end. Let errors from this call propagate, so that a failed grant is not reported as a success.
 
 ### Cleanup
 
@@ -181,6 +181,8 @@ Clean up all resources in reverse order. Resources must be deleted in the correc
 
 3. **Delete the Access Grants instance**: Call `DeleteAccessGrantsInstance` with Account A's account ID. Note: All locations must be deleted first.
    - **AccountId** (required): Account A's account ID.
+
+4. **Delete the sample object** from the bucket, then offer to delete the CloudFormation stack (the bucket must be empty first).
 
 ### Outcome
 

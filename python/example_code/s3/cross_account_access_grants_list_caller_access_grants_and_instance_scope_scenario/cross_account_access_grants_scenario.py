@@ -10,24 +10,36 @@ Purpose
     1. Create an S3 Access Grants instance in Account A.
     2. Register an S3 data location in Account A.
     3. Configure a cross-account resource policy on the Access Grants instance.
-    4. Create an access grant for Account B's IAM principal.
-    5. List cross-account access grants from Account B using InstanceScope.
-    6. Obtain temporary credentials using GetDataAccess with InstanceScope.
-    7. Access S3 data using the temporary credentials.
+    4. Create an access grant for Account B's IAM role.
+    5. As Account B, list the caller's access grants using InstanceScope.
+    6. As Account B, get temporary credentials using GetDataAccess with
+       InstanceScope.
+    7. Read the shared S3 data using the temporary credentials.
     8. Clean up all resources in reverse dependency order.
+
+    The resources the scenario needs (a bucket, a data access role, and a
+    grantee role) are created with the AWS CloudFormation template in
+    setup.yaml. When both roles are in the same account, one account plays
+    both Account A and Account B.
 """
 
 # snippet-start:[python.example_code.s3-control.CrossAccountAccessGrantsScenario]
 import json
 import logging
-import sys
+import os
 
 import boto3
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, WaiterError
 
 from s3_control_access_grants_wrapper import S3AccessGrantsWrapper
 
 logger = logging.getLogger(__name__)
+
+STACK_NAME = "s3-access-grants-scenario"
+TEMPLATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "setup.yaml")
+SHARED_PREFIX = "shared-data/"
+SHARED_OBJECT_KEY = f"{SHARED_PREFIX}hello.txt"
+SHARED_OBJECT_BODY = b"Hello from S3 Access Grants!"
 
 
 class CrossAccountAccessGrantsScenario:
@@ -36,88 +48,169 @@ class CrossAccountAccessGrantsScenario:
     def __init__(
         self,
         wrapper: S3AccessGrantsWrapper,
-        s3_client=None,
+        s3_client,
+        sts_client,
+        cfn_client=None,
     ):
         """
-        Initializes the scenario.
-
-        :param wrapper: An S3AccessGrantsWrapper that wraps S3 Control operations.
-        :param s3_client: An optional S3 client for verifying data access.
+        :param wrapper: An S3AccessGrantsWrapper for Account A's credentials.
+        :param s3_client: A Boto3 Amazon S3 client for Account A's credentials.
+        :param sts_client: A Boto3 AWS STS client, used to assume the grantee role.
+        :param cfn_client: A Boto3 AWS CloudFormation client, used to deploy and
+                           delete the resource stack.
         """
         self.wrapper = wrapper
-        self.s3_client = s3_client or boto3.client("s3")
+        self.s3_client = s3_client
+        self.sts_client = sts_client
+        self.cfn_client = cfn_client
+        self.stack_name = None
+        self.stack_deployed = False
         self.access_grants_instance_arn = None
         self.access_grants_location_id = None
         self.access_grant_id = None
+        self.object_uploaded = False
+
+    def deploy_stack(self, stack_name: str = STACK_NAME) -> dict:
+        """
+        Deploys the CloudFormation stack that holds the scenario's resources.
+        A stack that already exists is reused and is not deleted at the end.
+
+        :param stack_name: The name of the stack.
+        :return: A dict that maps the stack output keys to their values.
+        """
+        self.stack_name = stack_name
+        try:
+            with open(TEMPLATE_PATH, encoding="utf-8") as template_file:
+                template_body = template_file.read()
+            self.cfn_client.create_stack(
+                StackName=stack_name,
+                TemplateBody=template_body,
+                Capabilities=["CAPABILITY_IAM"],
+            )
+            self.stack_deployed = True
+            print(f"Deploying stack '{stack_name}'. This takes about a minute...")
+            waiter = self.cfn_client.get_waiter("stack_create_complete")
+            waiter.wait(StackName=stack_name)
+        except ClientError as error:
+            if error.response["Error"]["Code"] != "AlreadyExistsException":
+                logger.error("Couldn't create stack %s: %s", stack_name, error)
+                raise
+            print(f"Stack '{stack_name}' already exists. Reusing it.")
+        except WaiterError as error:
+            logger.error("Stack %s failed to deploy: %s", stack_name, error)
+            raise
+        return self.get_stack_outputs(stack_name)
+
+    def get_stack_outputs(self, stack_name: str) -> dict:
+        """
+        Gets the outputs of a CloudFormation stack.
+
+        :param stack_name: The name of the stack.
+        :return: A dict that maps the stack output keys to their values.
+        """
+        try:
+            response = self.cfn_client.describe_stacks(StackName=stack_name)
+        except ClientError as error:
+            logger.error("Couldn't describe stack %s: %s", stack_name, error)
+            raise
+        outputs = response["Stacks"][0].get("Outputs", [])
+        return {output["OutputKey"]: output["OutputValue"] for output in outputs}
+
+    def delete_stack(self) -> None:
+        """Deletes the CloudFormation stack if this run created it."""
+        if not self.stack_deployed:
+            return
+        try:
+            self.cfn_client.delete_stack(StackName=self.stack_name)
+            waiter = self.cfn_client.get_waiter("stack_delete_complete")
+            waiter.wait(StackName=self.stack_name)
+            print(f"Deleted stack '{self.stack_name}'.")
+        except (ClientError, WaiterError) as error:
+            logger.error("Couldn't delete stack %s: %s", self.stack_name, error)
+            raise
+
+    def _create_grantee_wrapper(self, grantee_role_arn: str) -> S3AccessGrantsWrapper:
+        """
+        Assumes the grantee role and creates a wrapper that uses its credentials.
+        This is how the scenario acts as Account B.
+
+        :param grantee_role_arn: The ARN of the grantee IAM role.
+        :return: An S3AccessGrantsWrapper that signs requests as the grantee.
+        """
+        try:
+            response = self.sts_client.assume_role(
+                RoleArn=grantee_role_arn, RoleSessionName="AccessGrantsGrantee"
+            )
+        except ClientError as error:
+            logger.error("Couldn't assume role %s: %s", grantee_role_arn, error)
+            raise
+        credentials = response["Credentials"]
+        region = self.wrapper.s3_control_client.meta.region_name
+        grantee_client = boto3.client(
+            "s3control",
+            region_name=region,
+            aws_access_key_id=credentials["AccessKeyId"],
+            aws_secret_access_key=credentials["SecretAccessKey"],
+            aws_session_token=credentials["SessionToken"],
+        )
+        return S3AccessGrantsWrapper(grantee_client)
 
     def run_scenario(
         self,
         account_a_id: str,
-        account_b_id: str,
         bucket_name: str,
-        iam_role_arn: str,
-        grantee_arn: str,
-        s3_prefix: str = "",
+        data_access_role_arn: str,
+        grantee_role_arn: str,
         grant_permission: str = "READ",
     ) -> None:
         """
         Runs the cross-account access grants scenario.
 
         :param account_a_id: The 12-digit AWS account ID of the grantor
-                             (Account A).
-        :param account_b_id: The 12-digit AWS account ID of the grantee
-                             (Account B).
+                             (Account A), which owns the bucket.
         :param bucket_name: The S3 bucket name in Account A.
-        :param iam_role_arn: The ARN of the IAM role in Account A for
-                             Access Grants credential vending.
-        :param grantee_arn: The ARN of the IAM principal in Account B.
-        :param s3_prefix: Optional S3 prefix within the bucket for the grant.
+        :param data_access_role_arn: The ARN of the IAM role in Account A that
+                                     S3 Access Grants assumes to vend credentials.
+        :param grantee_role_arn: The ARN of the IAM role in Account B that
+                                 receives the grant.
         :param grant_permission: The permission to grant (READ, WRITE, or
                                  READWRITE).
         """
-        print("-" * 68)
-        print("Welcome to the Amazon S3 Access Grants Cross-Account Scenario!")
-        print("-" * 68)
+        account_b_id = grantee_role_arn.split(":")[4]
+        location_scope = f"s3://{bucket_name}"
+
+        print("-" * 88)
+        print("Welcome to the Amazon S3 Access Grants cross-account scenario!")
+        print("-" * 88)
 
         try:
-            # Step 1: Create an Access Grants instance in Account A.
+            print(f"\nUploading a sample object to s3://{bucket_name}/...")
+            self.s3_client.put_object(
+                Bucket=bucket_name, Key=SHARED_OBJECT_KEY, Body=SHARED_OBJECT_BODY
+            )
+            self.object_uploaded = True
+
             print("\nStep 1: Creating an S3 Access Grants instance in Account A...")
             instance_response = self.wrapper.create_access_grants_instance(
                 account_id=account_a_id
             )
-            self.access_grants_instance_arn = instance_response.get(
-                "AccessGrantsInstanceArn", ""
-            )
-            print(
-                f"  Access Grants instance created: "
-                f"{self.access_grants_instance_arn}"
-            )
+            self.access_grants_instance_arn = instance_response[
+                "AccessGrantsInstanceArn"
+            ]
+            print(f"  Created instance: {self.access_grants_instance_arn}")
 
-            # Step 2: Register a data location in Account A.
-            location_scope = f"s3://{bucket_name}"
-            if s3_prefix:
-                location_scope = f"s3://{bucket_name}/{s3_prefix}"
-            print(
-                f"\nStep 2: Registering data location '{location_scope}' "
-                f"in Account A..."
-            )
+            print(f"\nStep 2: Registering the location '{location_scope}'...")
             location_response = self.wrapper.create_access_grants_location(
                 account_id=account_a_id,
                 location_scope=location_scope,
-                iam_role_arn=iam_role_arn,
+                iam_role_arn=data_access_role_arn,
             )
-            self.access_grants_location_id = location_response.get(
-                "AccessGrantsLocationId", ""
-            )
-            print(
-                f"  Location registered with ID: "
-                f"{self.access_grants_location_id}"
-            )
+            self.access_grants_location_id = location_response["AccessGrantsLocationId"]
+            print(f"  Registered location: {self.access_grants_location_id}")
 
-            # Step 3: Configure a cross-account resource policy.
             print(
-                "\nStep 3: Attaching a cross-account resource policy "
-                "to the Access Grants instance..."
+                f"\nStep 3: Allowing account {account_b_id} to call the instance "
+                "with a resource policy..."
             )
             resource_policy = json.dumps(
                 {
@@ -138,223 +231,142 @@ class CrossAccountAccessGrantsScenario:
                     ],
                 }
             )
-            policy_response = (
-                self.wrapper.put_access_grants_instance_resource_policy(
-                    account_id=account_a_id,
-                    policy=resource_policy,
-                )
+            policy_response = self.wrapper.put_access_grants_instance_resource_policy(
+                account_id=account_a_id, policy=resource_policy
             )
-            print("  Resource policy applied successfully.")
+            print(f"  Applied policy:\n{policy_response['Policy']}")
 
-            # Step 4: Create an access grant for Account B.
-            print(
-                f"\nStep 4: Creating an access grant for Account B's "
-                f"principal ({grantee_arn})..."
-            )
+            print(f"\nStep 4: Creating a grant for {grantee_role_arn}...")
             grant_response = self.wrapper.create_access_grant(
                 account_id=account_a_id,
                 access_grants_location_id=self.access_grants_location_id,
-                grantee_arn=grantee_arn,
+                grantee_arn=grantee_role_arn,
                 permission=grant_permission,
+                s3_sub_prefix=f"{SHARED_PREFIX}*",
             )
-            self.access_grant_id = grant_response.get("AccessGrantId", "")
-            grant_scope = grant_response.get("GrantScope", "")
-            print(f"  Access grant created: {self.access_grant_id}")
-            print(f"  Grant scope: {grant_scope}")
+            self.access_grant_id = grant_response["AccessGrantId"]
+            print(f"  Created grant {self.access_grant_id}")
+            print(f"  Grant scope: {grant_response['GrantScope']}")
 
-            # Step 5: List cross-account access grants from Account B.
-            print(
-                "\nStep 5: Listing cross-account access grants using "
-                "InstanceScope='ALL'..."
+            print("\nAssuming the grantee role to act as Account B...")
+            grantee_wrapper = self._create_grantee_wrapper(grantee_role_arn)
+
+            print("\nStep 5: Listing grants with InstanceScope='ALL' as Account B...")
+            grants = grantee_wrapper.list_caller_access_grants(
+                account_id=account_a_id, instance_scope="ALL"
             )
-            grants = self.wrapper.list_caller_access_grants(
-                account_id=account_a_id,
-                instance_scope="ALL",
-            )
-            if grants:
-                print(f"  Found {len(grants)} grant(s):")
-                for grant in grants:
-                    print(
-                        f"    - Scope: {grant.get('GrantScope', 'N/A')}, "
-                        f"Permission: {grant.get('Permission', 'N/A')}"
-                    )
-            else:
+            print(f"  Found {len(grants)} grant(s):")
+            for grant in grants:
                 print(
-                    "  No grants found. The grantee principal may need to "
-                    "make this call."
+                    f"    - {grant['GrantScope']} ({grant['Permission']}) "
+                    f"from {grant.get('AccessGrantsInstanceArn', 'unknown instance')}"
                 )
 
-            # Step 6: Obtain temporary credentials using GetDataAccess.
-            target_uri = location_scope
+            target = f"{location_scope}/{SHARED_OBJECT_KEY}"
             print(
-                f"\nStep 6: Requesting temporary credentials for target "
-                f"'{target_uri}' with InstanceScope='ALL'..."
+                f"\nStep 6: Getting credentials for '{target}' with "
+                "InstanceScope='ALL' as Account B..."
             )
-            data_access_response = self.wrapper.get_data_access(
+            data_access = grantee_wrapper.get_data_access(
                 account_id=account_a_id,
-                target=target_uri,
+                target=target,
                 permission=grant_permission,
                 instance_scope="ALL",
             )
-            credentials = data_access_response.get("Credentials", dict())
-            matched_target = data_access_response.get(
-                "MatchedGrantTarget", ""
+            credentials = data_access["Credentials"]
+            print(f"  Matched grant target: {data_access['MatchedGrantTarget']}")
+            print(f"  Credentials expire at: {credentials['Expiration']}")
+
+            print("\nStep 7: Reading the shared object with the vended credentials...")
+            vended_s3 = boto3.client(
+                "s3",
+                aws_access_key_id=credentials["AccessKeyId"],
+                aws_secret_access_key=credentials["SecretAccessKey"],
+                aws_session_token=credentials["SessionToken"],
             )
-            if credentials:
-                print("  Temporary credentials obtained successfully.")
-                print(f"  Matched grant target: {matched_target}")
-                print(
-                    f"  Access Key ID: "
-                    f"{credentials.get('AccessKeyId', 'N/A')[:10]}..."
-                )
-                print(
-                    f"  Expiration: "
-                    f"{credentials.get('Expiration', 'N/A')}"
-                )
-            else:
-                print("  No credentials returned.")
+            body = vended_s3.get_object(Bucket=bucket_name, Key=SHARED_OBJECT_KEY)[
+                "Body"
+            ].read()
+            print(f"  Object content: {body.decode('utf-8')}")
 
-            # Step 7: Access S3 data using temporary credentials.
-            print("\nStep 7: Verifying S3 data access with vended credentials...")
-            if credentials.get("AccessKeyId"):
-                try:
-                    temp_s3 = boto3.client(
-                        "s3",
-                        aws_access_key_id=credentials["AccessKeyId"],
-                        aws_secret_access_key=credentials["SecretAccessKey"],
-                        aws_session_token=credentials["SessionToken"],
-                    )
-                    response = temp_s3.list_objects_v2(
-                        Bucket=bucket_name, MaxKeys=5
-                    )
-                    objects = response.get("Contents", list())
-                    if objects:
-                        print(f"  Listed {len(objects)} object(s) from the bucket:")
-                        for obj in objects:
-                            print(f"    - {obj['Key']}")
-                    else:
-                        print("  Bucket is empty or no objects match the prefix.")
-                except ClientError as error:
-                    logger.warning(
-                        "Could not access S3 data with vended credentials: %s",
-                        error,
-                    )
-                    print(
-                        f"  Could not list objects (expected if the grant scope "
-                        f"does not cover the full bucket): {error}"
-                    )
-            else:
-                print("  Skipping — no valid credentials available.")
-
-            print("\n" + "=" * 68)
-            print("Scenario completed successfully!")
-            print("=" * 68)
-
+            print("\nScenario completed successfully.")
         finally:
-            # Step 8: Clean up all resources in reverse dependency order.
             print("\nStep 8: Cleaning up resources...")
-            self._cleanup(account_a_id)
+            self._cleanup(account_a_id, bucket_name)
             print("Cleanup complete.")
 
-    def _cleanup(self, account_id: str) -> None:
+    def _cleanup(self, account_id: str, bucket_name: str) -> None:
         """
-        Cleans up Access Grants resources in the correct dependency order.
+        Cleans up Access Grants resources in reverse dependency order. Each step
+        logs a failure and continues, so later resources are still deleted.
 
         :param account_id: The 12-digit AWS account ID of Account A.
+        :param bucket_name: The S3 bucket that holds the sample object.
         """
-        # 1. Delete the access grant.
         if self.access_grant_id:
             try:
-                self.wrapper.delete_access_grant(
-                    account_id=account_id,
-                    access_grant_id=self.access_grant_id,
-                )
-                print(f"  Deleted access grant: {self.access_grant_id}")
+                self.wrapper.delete_access_grant(account_id, self.access_grant_id)
+                print(f"  Deleted grant {self.access_grant_id}")
             except ClientError as error:
-                logger.warning(
-                    "Failed to delete access grant %s: %s",
-                    self.access_grant_id,
-                    error,
-                )
-                print(
-                    f"  Warning: could not delete access grant "
-                    f"{self.access_grant_id}: {error}"
-                )
-
-        # 2. Delete the registered location.
+                logger.error("Couldn't delete grant: %s", error)
+                print(f"  Couldn't delete grant {self.access_grant_id}.")
         if self.access_grants_location_id:
             try:
                 self.wrapper.delete_access_grants_location(
-                    account_id=account_id,
-                    access_grants_location_id=self.access_grants_location_id,
+                    account_id, self.access_grants_location_id
                 )
-                print(
-                    f"  Deleted location: {self.access_grants_location_id}"
-                )
+                print(f"  Deleted location {self.access_grants_location_id}")
             except ClientError as error:
-                logger.warning(
-                    "Failed to delete location %s: %s",
-                    self.access_grants_location_id,
-                    error,
-                )
-                print(
-                    f"  Warning: could not delete location "
-                    f"{self.access_grants_location_id}: {error}"
-                )
-
-        # 3. Delete the Access Grants instance.
+                logger.error("Couldn't delete location: %s", error)
+                print(f"  Couldn't delete location {self.access_grants_location_id}.")
         if self.access_grants_instance_arn:
             try:
-                self.wrapper.delete_access_grants_instance(
-                    account_id=account_id
-                )
-                print("  Deleted Access Grants instance.")
+                self.wrapper.delete_access_grants_instance(account_id)
+                print("  Deleted the Access Grants instance.")
             except ClientError as error:
-                logger.warning(
-                    "Failed to delete Access Grants instance: %s", error
-                )
-                print(
-                    f"  Warning: could not delete Access Grants instance: "
-                    f"{error}"
-                )
+                logger.error("Couldn't delete instance: %s", error)
+                print("  Couldn't delete the Access Grants instance.")
+        if self.object_uploaded:
+            try:
+                self.s3_client.delete_object(Bucket=bucket_name, Key=SHARED_OBJECT_KEY)
+                print(f"  Deleted object {SHARED_OBJECT_KEY}")
+            except ClientError as error:
+                logger.error("Couldn't delete %s: %s", SHARED_OBJECT_KEY, error)
+                print(f"  Couldn't delete object {SHARED_OBJECT_KEY}.")
 
 
 def main():
-    """Entry point for the cross-account access grants scenario."""
+    """Deploys the resource stack, runs the scenario, and offers to delete the stack."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
-    print("Amazon S3 Access Grants — Cross-Account Scenario\n")
+    print("Amazon S3 Access Grants - cross-account scenario\n")
     print(
-        "This scenario demonstrates how to configure cross-account access "
-        "using S3 Access Grants with the InstanceScope parameter.\n"
+        "This scenario deploys a CloudFormation stack with a bucket and two IAM "
+        "roles, then walks through cross-account access with S3 Access Grants."
     )
 
-    account_a_id = input("Enter Account A (grantor) AWS account ID: ").strip()
-    account_b_id = input("Enter Account B (grantee) AWS account ID: ").strip()
-    bucket_name = input(
-        "Enter the S3 bucket name in Account A: "
-    ).strip()
-    iam_role_arn = input(
-        "Enter the IAM role ARN in Account A for Access Grants: "
-    ).strip()
-    grantee_arn = input(
-        "Enter the grantee IAM principal ARN in Account B: "
-    ).strip()
-    s3_prefix = input(
-        "Enter an optional S3 prefix (or press Enter to skip): "
-    ).strip()
-
-    wrapper = S3AccessGrantsWrapper.from_client()
-    scenario = CrossAccountAccessGrantsScenario(wrapper=wrapper)
-    scenario.run_scenario(
-        account_a_id=account_a_id,
-        account_b_id=account_b_id,
-        bucket_name=bucket_name,
-        iam_role_arn=iam_role_arn,
-        grantee_arn=grantee_arn,
-        s3_prefix=s3_prefix,
-        grant_permission="READ",
+    scenario = CrossAccountAccessGrantsScenario(
+        S3AccessGrantsWrapper.from_client(),
+        boto3.client("s3"),
+        boto3.client("sts"),
+        boto3.client("cloudformation"),
     )
+    outputs = scenario.deploy_stack()
+    account_id = scenario.sts_client.get_caller_identity()["Account"]
+    try:
+        scenario.run_scenario(
+            account_a_id=account_id,
+            bucket_name=outputs["BucketName"],
+            data_access_role_arn=outputs["DataAccessRoleArn"],
+            grantee_role_arn=outputs["GranteeRoleArn"],
+        )
+    finally:
+        if scenario.stack_deployed:
+            answer = input(f"\nDelete the stack '{scenario.stack_name}'? (y/n) ")
+            if answer.strip().lower() == "y":
+                scenario.delete_stack()
+            else:
+                print(f"Stack '{scenario.stack_name}' was left in place.")
 
 
 if __name__ == "__main__":
