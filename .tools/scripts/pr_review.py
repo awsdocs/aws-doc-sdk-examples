@@ -19,6 +19,8 @@ import re
 import subprocess
 import sys
 
+import api_model_facts
+
 REGION = "us-west-2"
 MODEL_ID = "us.anthropic.claude-sonnet-4-6"
 
@@ -484,11 +486,14 @@ def invoke_claude(
     head_sha,
     provenance=None,
     retry_note=False,
+    api_facts="",
 ):
     """Send the review request to Claude. `retry_note` asks again after an unreadable reply."""
     system_prompt = REVIEW_CRITERIA
     if provenance:
         system_prompt += PROVENANCE_ADDENDUM
+    if api_facts:
+        system_prompt += api_model_facts.API_FACTS_ADDENDUM
     if is_incremental and previous_review:
         system_prompt += INCREMENTAL_REVIEW_ADDENDUM.format(
             previous_review=previous_review[:5000],
@@ -512,7 +517,7 @@ def invoke_claude(
 
 ### Coding Guidelines
 {guidelines}
-{format_provenance(provenance)}"""
+{format_provenance(provenance)}{api_facts}"""
     if retry_note:
         user_message += RETRY_NOTE
 
@@ -812,6 +817,18 @@ def main():
     if provenance:
         print(f"Generation provenance in the PR description: {sorted(provenance)}")
 
+    # API model facts for the operations in the PR's metadata (never stops a review)
+    try:
+        api_facts = api_model_facts.build_api_facts(diff)
+    except Exception as e:  # noqa: BLE001 - a missing model must not cost the review
+        print(f"Warning: API model facts unavailable: {e}")
+        api_facts = ""
+    if api_facts:
+        floor = provenance.get("SDK-Floor")
+        if floor:
+            api_facts += f"The PR targets SDK version {floor}.\n"
+        print(f"API model facts: {len(api_facts)} chars")
+
     # Invoke Claude for review
     print("Generating AI review...")
 
@@ -831,9 +848,13 @@ def main():
             head_sha,
             provenance=provenance,
             retry_note=retry_note,
+            api_facts=api_facts,
         )
 
     parsed_review = get_parsed_review(invoke)
+    if api_facts:
+        matches, mismatches = api_model_facts.summarize_shape_checks(parsed_review)
+        print(f"API shape checks: {matches} match the model, {mismatches} do not")
     print(
         f"Review parsed: {len(parsed_review.get('inline_comments', []))} inline comments"
     )
