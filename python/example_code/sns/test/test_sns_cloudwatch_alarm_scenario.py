@@ -250,8 +250,10 @@ def test_scenario_run(make_stubber, stub_runner, error_code, stop_on_index):
     # Cleanup runs in the scenario's `finally` block after the stubs above,
     # so its stubs are queued outside the stub runner. The alarm delete is
     # always expected, because `run()` sets `alarm_name` before any AWS call,
-    # even when `create_topic` fails (stop_on_index=0). The unsubscribe and
-    # topic delete are expected only if those resources were created first.
+    # even when `create_topic` fails (stop_on_index=0). The topic delete is
+    # expected once `create_topic` (index 0) succeeds, so `stop_on_index >= 1`.
+    # `subscription_arn` is set only after `subscribe` (index 1) succeeds, so
+    # the unsubscribe is expected only when `stop_on_index >= 2`.
     cw_stubber.stub_delete_alarms_by_name([ANY])
     if stop_on_index is None or stop_on_index >= 2:
         sns_stubber.stub_unsubscribe(SUBSCRIPTION_ARN)

@@ -98,7 +98,7 @@ class SnsStubber(ExampleStubber):
             "AttributeValue": attribute_value,
         }
         self._stub_bifurcator(
-            "set_topic_attributes", expected_params, error_code=error_code
+            "set_topic_attributes", expected_params, {}, error_code=error_code
         )
 
     def stub_delete_topic(self, topic_arn, error_code=None):

@@ -136,6 +136,9 @@ class CloudWatchAlarmNotificationScenario:
         """Step 4: Create a CloudWatch metric alarm."""
         print("\nStep 4 — Create a CloudWatch metric alarm")
         print(f"  Creating alarm: {self.alarm_name}")
+        # These values show a common operational alarm: average EC2 CPU above
+        # 70 percent over one 5-minute period. The alarm needs no EC2 instance
+        # to exist, so the scenario can run in any account.
         self.cw_wrapper.put_metric_alarm(
             alarm_name=self.alarm_name,
             alarm_description="Alarm when CPU exceeds 70 percent",
