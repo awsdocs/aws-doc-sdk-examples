@@ -73,6 +73,18 @@ class SnsStubber(ExampleStubber):
             "subscribe", expected_params, response, error_code=error_code
         )
 
+    def stub_get_subscription_attributes(
+        self, subscription_arn, attributes, error_code=None
+    ):
+        expected_params = {"SubscriptionArn": subscription_arn}
+        response = {"Attributes": attributes}
+        self._stub_bifurcator(
+            "get_subscription_attributes",
+            expected_params,
+            response,
+            error_code=error_code,
+        )
+
     def stub_set_subscription_attributes(
         self, subscription_arn, attribute_name, attribute_value, error_code=None
     ):

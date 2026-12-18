@@ -9,9 +9,10 @@ This scenario demonstrates the canonical operational-alerting pattern:
 2. Subscribe an email endpoint to the topic.
 3. Set the topic display name for readable email subjects.
 4. Create a CloudWatch metric alarm that publishes to the SNS topic.
-5. Publish a test notification to verify the pipeline.
-6. Describe the alarm to confirm its configuration.
-7. Clean up all resources.
+5. Wait for the email subscription to be confirmed.
+6. Publish a test notification directly to the topic.
+7. Describe the alarm and verify that it publishes to the topic.
+8. Clean up all resources.
 
 Usage:
     python sns_cloudwatch_alarm_scenario.py [--email EMAIL]
@@ -22,7 +23,9 @@ If --email is not given, the scenario asks for an email address.
 import argparse
 import logging
 import sys
-from datetime import datetime, timezone
+import time
+import uuid
+from typing import Callable
 
 from botocore.exceptions import ClientError
 
@@ -37,21 +40,44 @@ logger = logging.getLogger(__name__)
 
 
 # snippet-start:[python.example_code.sns.Scenario_CloudWatchAlarmNotification]
+class AlarmVerificationError(Exception):
+    """Raised when the alarm is not configured to notify the scenario's topic."""
+
+
 class CloudWatchAlarmNotificationScenario:
     """Runs the Amazon SNS CloudWatch alarm notification scenario."""
 
-    def __init__(self, sns_wrapper: SnsWrapper, cw_wrapper: CloudWatchWrapper) -> None:
+    def __init__(
+        self,
+        sns_wrapper: SnsWrapper,
+        cw_wrapper: CloudWatchWrapper,
+        confirmation_timeout: float = 300,
+        poll_interval: float = 5,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
         """
         Initialize the scenario.
 
         :param sns_wrapper: An SnsWrapper instance for SNS operations.
         :param cw_wrapper: A CloudWatchWrapper instance for CloudWatch operations.
+        :param confirmation_timeout: The seconds to wait for the email
+                                     subscription to be confirmed.
+        :param poll_interval: The seconds between confirmation checks.
+        :param sleep: The function used to wait between checks.
         """
         self.sns_wrapper = sns_wrapper
         self.cw_wrapper = cw_wrapper
+        self.confirmation_timeout = confirmation_timeout
+        self.poll_interval = poll_interval
+        self._sleep = sleep
         self.topic_arn = None
         self.subscription_arn = None
         self.alarm_name = None
+
+    @staticmethod
+    def _new_run_suffix() -> str:
+        """Return a random suffix that makes this run's resource names unique."""
+        return uuid.uuid4().hex[:12]
 
     def run(self, email: str) -> None:
         """
@@ -59,12 +85,18 @@ class CloudWatchAlarmNotificationScenario:
 
         :param email: The email address to subscribe to the SNS topic.
         """
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        topic_name = f"alarm-notification-topic-{timestamp}"
-        # The alarm name is set before any AWS call so that cleanup can always
-        # try to delete it. DeleteAlarms succeeds for an alarm that doesn't
-        # exist, so this is safe even if the scenario fails before Step 4.
-        self.alarm_name = f"high-cpu-alarm-{timestamp}"
+        # A random suffix keeps two runs that start at the same time from
+        # sharing a topic or alarm. CreateTopic returns the existing topic when
+        # the name is already in use, so a shared name would let one run's
+        # cleanup delete the other run's resources.
+        suffix = self._new_run_suffix()
+        topic_name = f"alarm-notification-topic-{suffix}"
+        alarm_name = f"high-cpu-alarm-{suffix}"
+        # Cleanup only deletes resources this run started to create, so these
+        # stay None until the matching step runs.
+        self.topic_arn = None
+        self.subscription_arn = None
+        self.alarm_name = None
 
         print("-" * 68)
         print("Welcome to the Amazon SNS CloudWatch Alarm Notification Scenario!")
@@ -81,12 +113,22 @@ class CloudWatchAlarmNotificationScenario:
             self._step_set_display_name()
 
             # Step 4 — Create a CloudWatch metric alarm
-            self._step_create_alarm()
+            self._step_create_alarm(alarm_name)
 
-            # Step 5 — Publish a test notification
-            self._step_publish_test()
+            # Step 5 — Wait for the email subscription to be confirmed
+            confirmed = self._step_wait_for_confirmation()
 
-            # Step 6 — Describe the alarm
+            # Step 6 — Publish a test notification
+            if confirmed:
+                self._step_publish_test()
+            else:
+                print("\nStep 6 — Publish a test notification")
+                print(
+                    "  Skipped, because the subscription is not confirmed and "
+                    "SNS does not deliver to unconfirmed email subscriptions."
+                )
+
+            # Step 7 — Describe the alarm and verify it
             self._step_describe_alarm()
 
         finally:
@@ -132,10 +174,13 @@ class CloudWatchAlarmNotificationScenario:
             "as the sender."
         )
 
-    def _step_create_alarm(self) -> None:
+    def _step_create_alarm(self, alarm_name: str) -> None:
         """Step 4: Create a CloudWatch metric alarm."""
         print("\nStep 4 — Create a CloudWatch metric alarm")
-        print(f"  Creating alarm: {self.alarm_name}")
+        print(f"  Creating alarm: {alarm_name}")
+        # Track the alarm for cleanup from the moment this run calls
+        # PutMetricAlarm, even if the call fails after the alarm is created.
+        self.alarm_name = alarm_name
         # These values show a common operational alarm: average EC2 CPU above
         # 70 percent over one 5-minute period. The alarm needs no EC2 instance
         # to exist, so the scenario can run in any account.
@@ -164,53 +209,109 @@ class CloudWatchAlarmNotificationScenario:
             "metric data is available."
         )
 
+    def _step_wait_for_confirmation(self) -> bool:
+        """
+        Step 5: Wait for the email subscription to be confirmed. SNS delivers
+        to an email endpoint only after the recipient confirms.
+
+        :return: True if the subscription was confirmed, False if the wait
+                 timed out or the user skipped it.
+        """
+        print("\nStep 5 — Wait for the email subscription to be confirmed")
+        print(
+            "  SNS sent a confirmation email. Open it and choose "
+            '"Confirm subscription".'
+        )
+        print(
+            f"  Waiting up to {self.confirmation_timeout:g} seconds. "
+            "Press Ctrl+C to skip waiting and the test message."
+        )
+        checks = max(1, int(self.confirmation_timeout / self.poll_interval))
+        try:
+            for check in range(checks):
+                attributes = self.sns_wrapper.get_subscription_attributes(
+                    self.subscription_arn
+                )
+                if attributes.get("PendingConfirmation") == "false":
+                    print("  The subscription is confirmed.")
+                    return True
+                if check < checks - 1:
+                    self._sleep(self.poll_interval)
+        except KeyboardInterrupt:
+            print("\n  Skipped waiting for the confirmation.")
+            return False
+        print("  Timed out. The subscription is still pending confirmation.")
+        return False
+
     def _step_publish_test(self) -> None:
-        """Step 5: Publish a test notification."""
-        print("\nStep 5 — Publish a test notification")
+        """Step 6: Publish a test notification."""
+        print("\nStep 6 — Publish a test notification")
         message_id = self.sns_wrapper.publish(
             topic_arn=self.topic_arn,
             message=(
-                "Test notification: CloudWatch alarm integration is "
-                "configured successfully."
+                "This test message was sent directly by Amazon SNS with the "
+                "Publish action. It was not sent by the CloudWatch alarm. It "
+                "shows that the topic delivers email to this address."
             ),
-            subject="Test Alert - CloudWatch Alarm Setup Verification",
+            subject="Test Alert - SNS Topic Delivery Check",
         )
-        print("  Published test message to SNS topic.")
+        print("  Published test message directly to the SNS topic.")
         print(f"  Message ID: {message_id}")
         print(
-            "  If your subscription is confirmed, you should receive an "
-            "email with the test notification."
+            "  You should receive an email with the test message. The alarm "
+            "itself has not fired."
         )
 
     def _step_describe_alarm(self) -> None:
-        """Step 6: Describe the alarm to verify its configuration."""
-        print("\nStep 6 — Describe the alarm to verify configuration")
+        """
+        Step 7: Describe the alarm and verify that it exists, that its actions
+        are enabled, and that it publishes to this run's topic.
+
+        :raises AlarmVerificationError: If the alarm is not configured to
+                                        notify the topic.
+        """
+        print("\nStep 7 — Describe the alarm and verify its configuration")
         alarms = self.cw_wrapper.describe_alarms(alarm_names=[self.alarm_name])
-        if alarms:
-            alarm = alarms[0]
-            actions_enabled = alarm.get("ActionsEnabled", False)
-            alarm_actions = alarm.get("AlarmActions", list())
-            print("  Alarm Details:")
-            print(f"    Name: {alarm.get('AlarmName', 'N/A')}")
-            print(f"    State: {alarm.get('StateValue', 'N/A')}")
-            print(
-                f"    Metric: {alarm.get('Namespace', 'N/A')} - "
-                f"{alarm.get('MetricName', 'N/A')}"
+        alarm = next((a for a in alarms if a.get("AlarmName") == self.alarm_name), None)
+        if alarm is None:
+            raise self._verification_error(
+                f"No alarm found with name '{self.alarm_name}'."
             )
-            print(
-                f"    Condition: {alarm.get('Statistic', 'N/A')} > "
-                f"{alarm.get('Threshold', 'N/A')} over "
-                f"{alarm.get('EvaluationPeriods', 'N/A')} period(s) of "
-                f"{alarm.get('Period', 'N/A')} seconds"
+
+        actions_enabled = alarm.get("ActionsEnabled", False)
+        alarm_actions = alarm.get("AlarmActions", [])
+        print("  Alarm Details:")
+        print(f"    Name: {alarm.get('AlarmName', 'N/A')}")
+        print(f"    State: {alarm.get('StateValue', 'N/A')}")
+        print(
+            f"    Metric: {alarm.get('Namespace', 'N/A')} - "
+            f"{alarm.get('MetricName', 'N/A')}"
+        )
+        print(
+            f"    Condition: {alarm.get('Statistic', 'N/A')} > "
+            f"{alarm.get('Threshold', 'N/A')} over "
+            f"{alarm.get('EvaluationPeriods', 'N/A')} period(s) of "
+            f"{alarm.get('Period', 'N/A')} seconds"
+        )
+        print(f"    Actions enabled: {actions_enabled}")
+        print(f"    Alarm actions: {', '.join(alarm_actions)}")
+
+        if not actions_enabled:
+            raise self._verification_error("The alarm's actions are disabled.")
+        if self.topic_arn not in alarm_actions:
+            raise self._verification_error(
+                f"The alarm does not publish to this run's topic {self.topic_arn}."
             )
-            print(f"    Actions enabled: {actions_enabled}")
-            print(f"    Alarm actions: {', '.join(alarm_actions)}")
-            print(
-                "\n  CloudWatch alarm is correctly configured to send "
-                "notifications via SNS."
-            )
-        else:
-            print(f"  No alarm found with name '{self.alarm_name}'.")
+        print(
+            "\n  CloudWatch alarm is correctly configured to send "
+            "notifications via SNS."
+        )
+
+    @staticmethod
+    def _verification_error(reason: str) -> AlarmVerificationError:
+        """Report a failed alarm check and return the error to raise."""
+        print(f"\n  Verification failed: {reason}")
+        return AlarmVerificationError(reason)
 
     def _cleanup(self) -> None:
         """Clean up all resources created by the scenario."""

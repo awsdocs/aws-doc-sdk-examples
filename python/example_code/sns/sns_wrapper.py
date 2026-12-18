@@ -3,12 +3,12 @@
 
 """
 Wrapper class for the Amazon SNS operations used in the CloudWatch Alarm
-Notification scenario: create topic, subscribe, set topic attributes, publish,
-unsubscribe, and delete topic.
+Notification scenario: create topic, subscribe, get subscription attributes, set topic
+attributes, publish, unsubscribe, and delete topic.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 import boto3
 from botocore.exceptions import ClientError
@@ -96,6 +96,26 @@ class SnsWrapper:
                     topic_arn,
                     err.response["Error"]["Message"],
                 )
+            raise
+
+    def get_subscription_attributes(self, subscription_arn: str) -> Dict[str, str]:
+        """
+        Get the attributes of a subscription. For an email subscription, the
+        `PendingConfirmation` attribute is "true" until the recipient confirms.
+
+        :param subscription_arn: The ARN of the subscription.
+        :return: The subscription attributes.
+        :raises ClientError: If the subscription is not found.
+        """
+        try:
+            response = self.sns_client.get_subscription_attributes(
+                SubscriptionArn=subscription_arn
+            )
+            return response["Attributes"]
+        except ClientError:
+            logger.exception(
+                "Couldn't get attributes of subscription '%s'.", subscription_arn
+            )
             raise
 
     def set_topic_attributes(

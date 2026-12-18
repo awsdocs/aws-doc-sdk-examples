@@ -32,6 +32,7 @@ The scenario creates the following resources:
 
 * [sns:CreateTopic](https://docs.aws.amazon.com/sns/latest/api/API_CreateTopic.html) — Create an SNS topic for alarm notifications.
 * [sns:Subscribe](https://docs.aws.amazon.com/sns/latest/api/API_Subscribe.html) — Subscribe an email endpoint to the topic.
+* [sns:GetSubscriptionAttributes](https://docs.aws.amazon.com/sns/latest/api/API_GetSubscriptionAttributes.html) — Check whether the email subscription is confirmed before publishing.
 * [sns:SetTopicAttributes](https://docs.aws.amazon.com/sns/latest/api/API_SetTopicAttributes.html) — Set the topic's display name for human-friendly email subjects.
 * [cloudwatch:PutMetricAlarm](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutMetricAlarm.html) — Create a CloudWatch metric alarm that publishes to the SNS topic.
 * [sns:Publish](https://docs.aws.amazon.com/sns/latest/api/API_Publish.html) — Publish a test notification to the topic to verify delivery.
@@ -53,7 +54,7 @@ The scenario program MUST use an **SNS client** for all SNS operations and a **C
 No prerequisite resources are required. The scenario creates everything it needs.
 
 1. Initialize an **SNS client** and a **CloudWatch client**.
-2. Generate a unique topic name (e.g., `alarm-notification-topic-<timestamp>`).
+2. Generate a random suffix for this run and use it in the topic and alarm names (e.g., `alarm-notification-topic-<suffix>` and `high-cpu-alarm-<suffix>`). A timestamp is not unique enough: `CreateTopic` returns the existing topic when the name is already in use, so two runs that start in the same second would share a topic and one run's cleanup would delete the other run's resources.
 
 ### Step 1 — Create an SNS topic
 
@@ -62,15 +63,15 @@ Use `sns:CreateTopic` (via the SNS client) to create a standard SNS topic.
 **Parameters:**
 | Parameter | Value | Required |
 |-----------|-------|----------|
-| `Name` | A unique topic name (e.g., `alarm-notification-topic-<timestamp>`) | Yes |
+| `Name` | A unique topic name (e.g., `alarm-notification-topic-<suffix>`) | Yes |
 
 **Response:**
 - `TopicArn` — The ARN of the newly created topic. Store this for subsequent calls.
 
 **Output to user:**
 ```
-Created SNS topic: alarm-notification-topic-<timestamp>
-Topic ARN: arn:aws:sns:<region>:<account-id>:alarm-notification-topic-<timestamp>
+Created SNS topic: alarm-notification-topic-<suffix>
+Topic ARN: arn:aws:sns:<region>:<account-id>:alarm-notification-topic-<suffix>
 ```
 
 ### Step 2 — Subscribe an endpoint to the topic
@@ -96,17 +97,25 @@ Use `sns:SetTopicAttributes` (via the SNS client) to set the `DisplayName` attri
 
 Use `cloudwatch:PutMetricAlarm` (via the CloudWatch client) to create a metric alarm.
 
-### Step 5 — Publish a test notification
+### Step 5 — Wait for the email subscription to be confirmed
 
-Use `sns:Publish` (via the SNS client) to publish a test message directly to the topic.
+Use `sns:GetSubscriptionAttributes` (via the SNS client) to poll the subscription until `PendingConfirmation` is `false`. SNS does not deliver to an email endpoint until the recipient confirms. Poll every few seconds, up to a timeout (default 300 seconds). The user can press Ctrl+C to skip waiting. If the wait times out or is skipped, the scenario skips Step 6 and says so.
 
-### Step 6 — Describe the alarm to verify configuration
+### Step 6 — Publish a test notification
 
-Use `cloudwatch:DescribeAlarms` (via the CloudWatch client) to retrieve the alarm details.
+Use `sns:Publish` (via the SNS client) to publish a test message directly to the topic. The message and the output say that the message was sent directly by SNS and was not sent by the alarm, so the user knows this step verifies topic delivery and not the alarm.
+
+### Step 7 — Describe the alarm and verify its configuration
+
+Use `cloudwatch:DescribeAlarms` (via the CloudWatch client) to retrieve the alarm. The scenario reports a verification failure, and does not print a success message, when any of these is true:
+
+- No alarm with this run's alarm name is returned.
+- `ActionsEnabled` is not `true`.
+- `AlarmActions` does not contain this run's topic ARN.
 
 ### Cleanup
 
-Delete the CloudWatch alarm, remove the subscription, and delete the SNS topic.
+Delete only the resources this run started to create. Track the alarm for cleanup from the moment the scenario calls `PutMetricAlarm`, and track the subscription and topic only after their calls return. If an early call fails, cleanup must not delete an alarm or topic that belongs to another run. Then delete the CloudWatch alarm, remove the subscription, and delete the SNS topic.
 
 ---
 
