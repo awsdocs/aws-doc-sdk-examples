@@ -124,7 +124,8 @@ class S3AccessGrantsWrapper:
 
         :param account_id: The 12-digit AWS account ID of the grantor.
         :param policy: A JSON string representing the resource policy document.
-        :return: A dict containing Policy, Organization, and CreatedAt.
+        :return: A dict containing Policy and CreatedAt, and Organization when
+                 the instance is associated with AWS Organizations.
         :raises ClientError: If the API call fails (e.g.,
                  InvalidResourcePolicy).
         """

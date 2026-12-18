@@ -66,8 +66,11 @@ Resources:
                 Resource: !GetAtt DataBucket.Arn
 
   # Stands in for the IAM role in Account B. In this template it lives in the
-  # same account, so the account root can assume it. For a real second
-  # account, create an equivalent role there and trust the caller.
+  # same account, so the trust policy names the account root. That lets any
+  # principal in the account with sts:AssumeRole permission assume the role,
+  # which is intentional for this single-account demo. For a real second
+  # account, create an equivalent role there and trust only the specific
+  # principal that runs the scenario.
   GranteeRole:
     Type: AWS::IAM::Role
     Properties:
