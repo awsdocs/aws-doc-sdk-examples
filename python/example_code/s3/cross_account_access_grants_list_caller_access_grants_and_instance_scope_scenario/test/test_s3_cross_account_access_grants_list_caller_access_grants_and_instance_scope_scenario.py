@@ -60,9 +60,9 @@ def make_scenario(wrapper):
     return CrossAccountAccessGrantsScenario(wrapper, MagicMock(), MagicMock(), None)
 
 
-def run(scenario, vended_s3=None):
+def run(scenario):
     grantee = make_grantee_wrapper()
-    vended_s3 = vended_s3 or MagicMock()
+    vended_s3 = MagicMock()
     vended_s3.get_object.return_value = {"Body": MagicMock(read=lambda: b"hello")}
     with patch.object(scenario, "_create_grantee_wrapper", return_value=grantee):
         with patch("cross_account_access_grants_scenario.boto3.client") as client:
@@ -120,6 +120,9 @@ def test_cleanup_runs_when_a_step_fails():
     wrapper.delete_access_grant.assert_not_called()
     wrapper.delete_access_grants_location.assert_called_once_with(ACCOUNT_ID, "loc-1")
     wrapper.delete_access_grants_instance.assert_called_once_with(ACCOUNT_ID)
+    scenario.s3_client.delete_object.assert_called_once_with(
+        Bucket=BUCKET, Key=SHARED_OBJECT_KEY
+    )
 
 
 def test_cleanup_continues_after_a_delete_fails():
@@ -174,7 +177,10 @@ def test_deploy_and_delete_new_stack():
 
     scenario.deploy_stack("my-stack")
     assert scenario.stack_deployed is True
+    cfn.get_waiter.assert_called_with("stack_create_complete")
     cfn.get_waiter.return_value.wait.assert_called_once_with(StackName="my-stack")
 
     scenario.delete_stack()
     cfn.delete_stack.assert_called_once_with(StackName="my-stack")
+    cfn.get_waiter.assert_called_with("stack_delete_complete")
+    assert cfn.get_waiter.return_value.wait.call_count == 2

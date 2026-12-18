@@ -5,11 +5,6 @@
 Unit tests for s3_control_access_grants_wrapper.py using botocore.stub.Stubber.
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import json
 from datetime import datetime, timezone
 
