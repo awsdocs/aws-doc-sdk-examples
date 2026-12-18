@@ -15,17 +15,23 @@ This scenario demonstrates the canonical operational-alerting pattern:
 
 Usage:
     python sns_cloudwatch_alarm_scenario.py [--email EMAIL]
+
+If --email is not given, the scenario asks for an email address.
 """
 
 import argparse
 import logging
-import time
+import sys
 from datetime import datetime, timezone
 
-import boto3
 from botocore.exceptions import ClientError
 
-from sns_wrapper import CloudWatchWrapper, SnsWrapper
+# This is needed so Python can find demo_tools on the path.
+sys.path.append("../..")
+import demo_tools.question as q  # noqa: E402
+
+from cloudwatch_wrapper import CloudWatchWrapper  # noqa: E402
+from sns_wrapper import SnsWrapper  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -203,6 +209,7 @@ class CloudWatchAlarmNotificationScenario:
     def _cleanup(self) -> None:
         """Clean up all resources created by the scenario."""
         print("\nCleaning up resources...")
+        failures = 0
 
         # Delete the CloudWatch alarm
         if self.alarm_name is not None:
@@ -210,21 +217,17 @@ class CloudWatchAlarmNotificationScenario:
                 self.cw_wrapper.delete_alarms(alarm_names=[self.alarm_name])
                 print(f"  Deleted CloudWatch alarm: {self.alarm_name}")
             except ClientError:
-                logger.exception(
-                    "Failed to delete alarm '%s'.", self.alarm_name
-                )
+                failures += 1
+                logger.exception("Failed to delete alarm '%s'.", self.alarm_name)
 
         # Remove the subscription
         if self.subscription_arn is not None:
             try:
-                self.sns_wrapper.unsubscribe(
-                    subscription_arn=self.subscription_arn
-                )
+                self.sns_wrapper.unsubscribe(subscription_arn=self.subscription_arn)
                 print(f"  Removed subscription: {self.subscription_arn}")
             except ClientError:
-                logger.exception(
-                    "Failed to unsubscribe '%s'.", self.subscription_arn
-                )
+                failures += 1
+                logger.exception("Failed to unsubscribe '%s'.", self.subscription_arn)
 
         # Delete the SNS topic
         if self.topic_arn is not None:
@@ -232,11 +235,16 @@ class CloudWatchAlarmNotificationScenario:
                 self.sns_wrapper.delete_topic(topic_arn=self.topic_arn)
                 print(f"  Deleted SNS topic: {self.topic_arn}")
             except ClientError:
-                logger.exception(
-                    "Failed to delete topic '%s'.", self.topic_arn
-                )
+                failures += 1
+                logger.exception("Failed to delete topic '%s'.", self.topic_arn)
 
-        print("  All resources cleaned up successfully.")
+        if failures == 0:
+            print("  All resources cleaned up successfully.")
+        else:
+            print(
+                f"  Cleanup finished with {failures} error(s). "
+                "Check the logs and delete any remaining resources manually."
+            )
 
 
 # snippet-end:[python.example_code.sns.Scenario_CloudWatchAlarmNotification]
@@ -249,18 +257,20 @@ def main() -> None:
     )
     parser.add_argument(
         "--email",
-        default="test@example.com",
-        help="Email address for the SNS subscription (default: test@example.com)",
+        help="Email address for the SNS subscription. If omitted, you are asked for one.",
     )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
-    sns_wrapper = SnsWrapper.from_client()
-    cw_wrapper = CloudWatchWrapper.from_client()
+    email = args.email
+    if email is None:
+        email = q.ask("Enter an email address to receive notifications: ", q.non_empty)
 
-    scenario = CloudWatchAlarmNotificationScenario(sns_wrapper, cw_wrapper)
-    scenario.run(email=args.email)
+    scenario = CloudWatchAlarmNotificationScenario(
+        SnsWrapper.from_client(), CloudWatchWrapper.from_client()
+    )
+    scenario.run(email=email)
 
 
 if __name__ == "__main__":

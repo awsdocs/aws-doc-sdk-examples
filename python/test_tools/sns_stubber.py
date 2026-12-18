@@ -89,6 +89,18 @@ class SnsStubber(ExampleStubber):
             error_code=error_code,
         )
 
+    def stub_set_topic_attributes(
+        self, topic_arn, attribute_name, attribute_value, error_code=None
+    ):
+        expected_params = {
+            "TopicArn": topic_arn,
+            "AttributeName": attribute_name,
+            "AttributeValue": attribute_value,
+        }
+        self._stub_bifurcator(
+            "set_topic_attributes", expected_params, error_code=error_code
+        )
+
     def stub_delete_topic(self, topic_arn, error_code=None):
         expected_params = {"TopicArn": topic_arn}
         self._stub_bifurcator("delete_topic", expected_params, error_code=error_code)
