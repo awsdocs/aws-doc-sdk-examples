@@ -320,9 +320,6 @@ s3-control_Scenario_CrossAccountAccessGrants:
     s3-control:
       {CreateAccessGrantsInstance, CreateAccessGrantsLocation, CreateAccessGrant, PutAccessGrantsInstanceResourcePolicy, ListCallerAccessGrants, GetDataAccess, DeleteAccessGrant, DeleteAccessGrantsLocation, DeleteAccessGrantsInstance}
 s3-control_CreateAccessGrantsInstance:
-  title: Create an &S3; Access Grants instance using an &AWS; SDK
-  title_abbrev: CreateAccessGrantsInstance
-  synopsis: create an &S3; Access Grants instance.
   languages:
     Python:
       versions:
@@ -335,9 +332,6 @@ s3-control_CreateAccessGrantsInstance:
   services:
     s3-control: {CreateAccessGrantsInstance}
 s3-control_CreateAccessGrantsLocation:
-  title: Register an &S3; Access Grants location using an &AWS; SDK
-  title_abbrev: CreateAccessGrantsLocation
-  synopsis: register an &S3; data location in an Access Grants instance.
   languages:
     Python:
       versions:
@@ -350,9 +344,6 @@ s3-control_CreateAccessGrantsLocation:
   services:
     s3-control: {CreateAccessGrantsLocation}
 s3-control_CreateAccessGrant:
-  title: Create an &S3; access grant using an &AWS; SDK
-  title_abbrev: CreateAccessGrant
-  synopsis: create an &S3; access grant for an IAM principal.
   languages:
     Python:
       versions:
@@ -365,9 +356,6 @@ s3-control_CreateAccessGrant:
   services:
     s3-control: {CreateAccessGrant}
 s3-control_PutAccessGrantsInstanceResourcePolicy:
-  title: Put a resource policy on an &S3; Access Grants instance using an &AWS; SDK
-  title_abbrev: PutAccessGrantsInstanceResourcePolicy
-  synopsis: attach a resource policy to an &S3; Access Grants instance for cross-account access.
   languages:
     Python:
       versions:
@@ -380,9 +368,6 @@ s3-control_PutAccessGrantsInstanceResourcePolicy:
   services:
     s3-control: {PutAccessGrantsInstanceResourcePolicy}
 s3-control_ListCallerAccessGrants:
-  title: List caller access grants using an &AWS; SDK
-  title_abbrev: ListCallerAccessGrants
-  synopsis: list the access grants available to the caller, optionally including cross-account instances.
   languages:
     Python:
       versions:
@@ -395,9 +380,6 @@ s3-control_ListCallerAccessGrants:
   services:
     s3-control: {ListCallerAccessGrants}
 s3-control_GetDataAccess:
-  title: Get data access credentials from &S3; Access Grants using an &AWS; SDK
-  title_abbrev: GetDataAccess
-  synopsis: obtain temporary credentials for &S3; data access through an access grant.
   languages:
     Python:
       versions:
@@ -410,9 +392,6 @@ s3-control_GetDataAccess:
   services:
     s3-control: {GetDataAccess}
 s3-control_DeleteAccessGrant:
-  title: Delete an &S3; access grant using an &AWS; SDK
-  title_abbrev: DeleteAccessGrant
-  synopsis: delete an &S3; access grant.
   languages:
     Python:
       versions:
@@ -425,9 +404,6 @@ s3-control_DeleteAccessGrant:
   services:
     s3-control: {DeleteAccessGrant}
 s3-control_DeleteAccessGrantsLocation:
-  title: Delete an &S3; Access Grants location using an &AWS; SDK
-  title_abbrev: DeleteAccessGrantsLocation
-  synopsis: deregister a location from an &S3; Access Grants instance.
   languages:
     Python:
       versions:
@@ -440,9 +416,6 @@ s3-control_DeleteAccessGrantsLocation:
   services:
     s3-control: {DeleteAccessGrantsLocation}
 s3-control_DeleteAccessGrantsInstance:
-  title: Delete an &S3; Access Grants instance using an &AWS; SDK
-  title_abbrev: DeleteAccessGrantsInstance
-  synopsis: delete an &S3; Access Grants instance.
   languages:
     Python:
       versions:
