@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for Python (Boto3) to work with Amazon ElastiCache.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_ElastiCache _
+_ElastiCache is a fully managed, in-memory caching service compatible with Valkey, Memcached, and Redis OSS._
 
 ## ⚠ Important
 
