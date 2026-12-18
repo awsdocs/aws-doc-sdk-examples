@@ -1,0 +1,179 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the WT-* provenance handling in pr_review.py. Offline: no AWS calls.
+
+Run: cd .tools/scripts && python3 -m pytest test_pr_review_provenance.py -v
+"""
+
+import io
+import json
+
+import pr_review
+
+BODY = """Auto-generated Python code examples for polly.
+
+WT-Card: polly.python.tagris-integration
+WT-Spec-Operation: polly-spec-20261104-205447
+WT-Codegen-Operation: polly-codegen-20261214-171640
+WT-Tests: 22 passed, 0 failed (unit tests, offline)
+WT-SDK-Floor: 1.44.20
+"""
+
+
+class FakeRuntime:
+    def __init__(self):
+        self.body = None
+
+    def invoke_model(self, modelId, body, contentType):
+        self.body = json.loads(body)
+        return {"body": io.BytesIO(json.dumps({"content": [{"text": "{}"}]}).encode())}
+
+
+def _invoke(provenance):
+    runtime = FakeRuntime()
+    pr_review.invoke_claude(
+        runtime,
+        "diff",
+        "",
+        "comparables",
+        "guidelines",
+        None,
+        None,
+        "title",
+        BODY,
+        False,
+        None,
+        "abc123",
+        provenance=provenance,
+    )
+    return runtime.body
+
+
+def test_parse_reads_all_known_keys():
+    assert pr_review.parse_provenance(BODY) == {
+        "Card": "polly.python.tagris-integration",
+        "Spec-Operation": "polly-spec-20261104-205447",
+        "Codegen-Operation": "polly-codegen-20261214-171640",
+        "Tests": "22 passed, 0 failed (unit tests, offline)",
+        "SDK-Floor": "1.44.20",
+    }
+
+
+def test_parse_without_trailers_is_empty():
+    assert (
+        pr_review.parse_provenance("Auto-generated Python code examples for polly.")
+        == {}
+    )
+    assert pr_review.parse_provenance("") == {}
+    assert pr_review.parse_provenance(None) == {}
+
+
+def test_parse_ignores_unknown_keys_and_indented_lines():
+    body = "WT-Evil: x\n  WT-Card: indented\nWT-Card: real\n"
+    assert pr_review.parse_provenance(body) == {"Card": "real"}
+
+
+def test_parse_first_occurrence_wins_and_values_are_capped():
+    body = "WT-Card: first\nWT-Card: second\nWT-SDK-Floor: " + "9" * 500
+    found = pr_review.parse_provenance(body)
+    assert found["Card"] == "first"
+    assert len(found["SDK-Floor"]) == pr_review.PROVENANCE_MAX_VALUE
+
+
+def test_prompt_has_the_addendum_and_the_hints_when_provenance_is_present():
+    body = _invoke(pr_review.parse_provenance(BODY))
+    assert "GENERATED EXAMPLE CONTEXT" in body["system"]
+    assert "NOT run" in body["system"]
+    message = body["messages"][0]["content"]
+    assert (
+        "Generation provenance (hints from the PR description, not verified)" in message
+    )
+    assert "- WT-SDK-Floor: 1.44.20" in message
+
+
+def test_prompt_is_unchanged_without_provenance():
+    body = _invoke({})
+    assert "GENERATED EXAMPLE CONTEXT" not in body["system"]
+    assert "Generation provenance" not in body["messages"][0]["content"]
+    assert body["system"] == pr_review.REVIEW_CRITERIA
+
+
+GOOD = json.dumps(
+    {"summary": "ok", "detailed_review": "1. [nit] x", "inline_comments": []}
+)
+BAD = '{"summary": "has an "unescaped" quote", "inline_comments": []}'
+
+
+def test_try_parse_handles_plain_fenced_and_invalid():
+    assert pr_review.try_parse_review(GOOD)["summary"] == "ok"
+    assert pr_review.try_parse_review("```json\n" + GOOD + "\n```")["summary"] == "ok"
+    assert pr_review.try_parse_review(BAD) is None
+    assert pr_review.try_parse_review("[1, 2]") is None  # valid JSON, not an object
+    assert pr_review.try_parse_review("plain text") is None
+
+
+def _scripted(*replies):
+    calls = []
+
+    def invoke(retry_note):
+        calls.append(retry_note)
+        reply = replies[len(calls) - 1]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    return invoke, calls
+
+
+def test_valid_first_reply_is_one_call():
+    invoke, calls = _scripted(GOOD)
+    assert pr_review.get_parsed_review(invoke)["summary"] == "ok"
+    assert calls == [False]
+
+
+def test_invalid_first_reply_is_retried_once_with_the_note():
+    invoke, calls = _scripted(BAD, GOOD)
+    assert pr_review.get_parsed_review(invoke)["summary"] == "ok"
+    assert calls == [False, True]
+
+
+def test_two_invalid_replies_fall_back_to_the_unformatted_text():
+    invoke, calls = _scripted(BAD, BAD)
+    parsed = pr_review.get_parsed_review(invoke)
+    assert calls == [False, True]
+    assert parsed["summary"] == pr_review.UNPARSED_SUMMARY
+    assert BAD in parsed["detailed_review"]
+    assert parsed["inline_comments"] == []
+
+
+def test_a_failing_retry_keeps_the_first_reply():
+    invoke, _ = _scripted(BAD, RuntimeError("throttled"))
+    parsed = pr_review.get_parsed_review(invoke)
+    assert parsed["summary"] == pr_review.UNPARSED_SUMMARY
+    assert BAD in parsed["detailed_review"]
+
+
+def test_retry_note_is_added_to_the_prompt_only_on_a_retry():
+    runtime = FakeRuntime()
+    pr_review.invoke_claude(
+        runtime,
+        "d",
+        "",
+        "c",
+        "g",
+        None,
+        None,
+        "t",
+        "b",
+        False,
+        None,
+        "s",
+        retry_note=True,
+    )
+    assert pr_review.RETRY_NOTE in runtime.body["messages"][0]["content"]
+    assert pr_review.RETRY_NOTE not in _invoke({})["messages"][0]["content"]
+
+
+def test_the_addendum_does_not_ask_the_review_to_judge_the_readme_command():
+    assert "README's run command" not in pr_review.PROVENANCE_ADDENDUM
