@@ -24,17 +24,118 @@ permissions:
   contents: read
 
 jobs:
-  ai-review:
+  # Reads the files the pipeline generated for the PR, so the review can compare them with the PR.
+  # It runs under an environment, with a role that only this environment can assume, and it never
+  # runs the PR's code. It does nothing until the secrets below exist. If it fails, the review
+  # still runs without the generated files.
+  fetch-generated:
     runs-on: ubuntu-latest
-    # Only run if the collect workflow succeeded (or manual dispatch)
+    environment: pr-review-artifacts
     if: >
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          ROLE_ARN: ${{ secrets.AWS_PR_REVIEW_ARTIFACTS_ROLE }}
+          BUCKET: ${{ secrets.CODELOOM_OPERATIONS_BUCKET }}
+        run: |
+          if [ -n "$ROLE_ARN" ] && [ -n "$BUCKET" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Fetching generated files is not configured. Skipping."
+          fi
+
+      - name: Checkout (base branch only)
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download PR data artifact
+        if: steps.config.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-review-data
+          path: /tmp/pr-data
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read PR description and file list (manual dispatch)
+        if: steps.config.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+        run: |
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid PR number"
+            exit 1
+          fi
+          mkdir -p /tmp/pr-data
+          gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}" \
+            --jq '{pr_body: (.body // "")}' > /tmp/pr-data/metadata.json
+          gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
+            --paginate --jq '.[].filename' > /tmp/pr-data/pr_files.txt
+
+      - name: Configure AWS Credentials
+        if: steps.config.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_PR_REVIEW_ARTIFACTS_ROLE }}
+          aws-region: us-west-2
+
+      - name: Set up Python
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        if: steps.config.outputs.enabled == 'true'
+        run: pip install boto3
+
+      - name: Fetch generated files
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          CODELOOM_OPERATIONS_BUCKET: ${{ secrets.CODELOOM_OPERATIONS_BUCKET }}
+        run: |
+          python .tools/scripts/fetch_generated.py \
+            --metadata /tmp/pr-data/metadata.json \
+            --files /tmp/pr-data/pr_files.txt \
+            --out /tmp/generated
+
+      - name: Upload generated files
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-review-generated
+          path: /tmp/generated/
+          retention-days: 1
+
+  ai-review:
+    runs-on: ubuntu-latest
+    needs: fetch-generated
+    # Only run if the collect workflow succeeded (or manual dispatch). The review runs even when
+    # fetching the generated files failed or was skipped.
+    if: >
+      !cancelled() && (
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success')
     steps:
       - name: Checkout (base branch only)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Download generated files
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-review-generated
+          path: /tmp/generated
 
       - name: Download PR data artifact
         if: github.event_name != 'workflow_dispatch'
