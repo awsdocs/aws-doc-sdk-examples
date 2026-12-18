@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for Kotlin to work with AWS X-Ray.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_X-Ray _
+_X-Ray helps developers analyze and debug distributed applications, such as those built using a microservices architecture._
 
 ## ⚠ Important
 

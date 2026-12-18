@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for Java 2.x to work with Amazon Inspector.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_Amazon Inspector _
+_Amazon Inspector is a vulnerability management service that continuously scans your AWS workloads for software vulnerabilities and unintended network exposure._
 
 ## ⚠ Important
 

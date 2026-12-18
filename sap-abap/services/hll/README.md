@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for SAP ABAP to work with AWS HealthLake.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_HealthLake _
+_HealthLake is a HIPAA-eligible service that lets you store, transform, query, and analyze health data in the FHIR format._
 
 ## ⚠ Important
 
