@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for Python (Boto3) to work with Amazon Athena.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_Athena _
+_Athena is an interactive query service that makes it easy to analyze data in Amazon S3 using standard SQL._
 
 ## ⚠ Important
 

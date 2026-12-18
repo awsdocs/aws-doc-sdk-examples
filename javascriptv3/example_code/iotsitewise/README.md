@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for JavaScript (v3) to work with AWS IoT SiteWise.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_AWS IoT SiteWise _
+_AWS IoT SiteWise lets you collect, store, organize, and monitor data from industrial equipment at scale._
 
 ## ⚠ Important
 
