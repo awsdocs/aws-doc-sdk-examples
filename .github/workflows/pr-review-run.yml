@@ -51,10 +51,6 @@ jobs:
             echo "Fetching generated files is not configured. Skipping."
           fi
 
-      - name: Checkout (base branch only)
-        if: steps.config.outputs.enabled == 'true'
-        uses: actions/checkout@v4
-
       - name: Download PR data artifact
         if: steps.config.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
         uses: actions/download-artifact@v4
@@ -80,25 +76,45 @@ jobs:
           gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename' > /tmp/pr-data/pr_files.txt
 
-      - name: Configure AWS Credentials
+      # Only PRs the pipeline opened carry this line. For every other PR the AWS steps are skipped,
+      # so the role is not assumed at all.
+      - name: Look for a generated operation in the PR description
+        id: operation
         if: steps.config.outputs.enabled == 'true'
+        run: |
+          if jq -r '.pr_body // ""' /tmp/pr-data/metadata.json \
+              | grep -qE '^WT-Codegen-Operation:[[:space:]]*[a-z0-9][a-z0-9-]*-codegen-[0-9]{8}-[0-9]{6}[[:space:]]*$'; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            mkdir -p /tmp/generated
+            echo '{"status": "no-trailer", "operation": null, "files": []}' > /tmp/generated/manifest.json
+            echo "No generated operation in the PR description. Nothing to fetch."
+          fi
+
+      - name: Checkout (base branch only)
+        if: steps.operation.outputs.needed == 'true'
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        if: steps.operation.outputs.needed == 'true'
         uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ secrets.AWS_PR_REVIEW_ARTIFACTS_ROLE }}
           aws-region: us-west-2
 
       - name: Set up Python
-        if: steps.config.outputs.enabled == 'true'
+        if: steps.operation.outputs.needed == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
-        if: steps.config.outputs.enabled == 'true'
+        if: steps.operation.outputs.needed == 'true'
         run: pip install boto3
 
       - name: Fetch generated files
-        if: steps.config.outputs.enabled == 'true'
+        if: steps.operation.outputs.needed == 'true'
         env:
           CODELOOM_OPERATIONS_BUCKET: ${{ secrets.CODELOOM_OPERATIONS_BUCKET }}
         run: |
