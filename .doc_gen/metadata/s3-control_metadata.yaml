@@ -291,3 +291,139 @@ s3-control_Basics:
         UpdateJobPriority,
         UpdateJobStatus,
       }
+s3-control_Scenario_CrossAccountAccessGrants:
+  title: Cross-account access grants scenario for &S3Control;
+  title_abbrev: Cross-account access grants scenario
+  category: Scenarios
+  synopsis_list:
+    - Deploy a CloudFormation stack with a bucket, a data access role, and a grantee role.
+    - Create an &S3; Access Grants instance and register an &S3; data location.
+    - Attach a cross-account resource policy to the Access Grants instance.
+    - Create an access grant for a cross-account IAM role.
+    - Assume the grantee role and list its grants using the InstanceScope parameter.
+    - Get temporary credentials with GetDataAccess and the InstanceScope parameter.
+    - Read the shared object with the vended credentials.
+    - Clean up all resources in reverse dependency order.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description: Run the cross-account access grants scenario.
+              snippet_tags:
+                - python.example_code.s3-control.CrossAccountAccessGrantsScenario
+            - description: Create a class that wraps &S3; Access Grants operations.
+              snippet_tags:
+                - python.example_code.s3-control.S3AccessGrantsWrapper.decl
+  services:
+    s3-control:
+      {CreateAccessGrantsInstance, CreateAccessGrantsLocation, CreateAccessGrant, PutAccessGrantsInstanceResourcePolicy, ListCallerAccessGrants, GetDataAccess, DeleteAccessGrant, DeleteAccessGrantsLocation, DeleteAccessGrantsInstance}
+s3-control_CreateAccessGrantsInstance:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.CreateAccessGrantsInstance
+  services:
+    s3-control: {CreateAccessGrantsInstance}
+s3-control_CreateAccessGrantsLocation:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.CreateAccessGrantsLocation
+  services:
+    s3-control: {CreateAccessGrantsLocation}
+s3-control_CreateAccessGrant:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.CreateAccessGrant
+  services:
+    s3-control: {CreateAccessGrant}
+s3-control_PutAccessGrantsInstanceResourcePolicy:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.PutAccessGrantsInstanceResourcePolicy
+  services:
+    s3-control: {PutAccessGrantsInstanceResourcePolicy}
+s3-control_ListCallerAccessGrants:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.ListCallerAccessGrants
+  services:
+    s3-control: {ListCallerAccessGrants}
+s3-control_GetDataAccess:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.GetDataAccess
+  services:
+    s3-control: {GetDataAccess}
+s3-control_DeleteAccessGrant:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.DeleteAccessGrant
+  services:
+    s3-control: {DeleteAccessGrant}
+s3-control_DeleteAccessGrantsLocation:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.DeleteAccessGrantsLocation
+  services:
+    s3-control: {DeleteAccessGrantsLocation}
+s3-control_DeleteAccessGrantsInstance:
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/s3/cross_account_access_grants_list_caller_access_grants_and_instance_scope_scenario
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.s3-control.DeleteAccessGrantsInstance
+  services:
+    s3-control: {DeleteAccessGrantsInstance}
