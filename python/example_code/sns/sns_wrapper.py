@@ -29,13 +29,16 @@ class SnsWrapper:
         self.sns_client = sns_client
 
     @classmethod
-    def from_client(cls) -> "SnsWrapper":
+    def from_client(cls, region_name: Optional[str] = None) -> "SnsWrapper":
         """
         Create an SnsWrapper instance using a default Boto3 SNS client.
 
+        :param region_name: The AWS Region for the client. If not given, the
+                            Region from your AWS configuration is used.
+
         :return: An instance of SnsWrapper.
         """
-        sns_client = boto3.client("sns")
+        sns_client = boto3.client("sns", region_name=region_name)
         return cls(sns_client)
 
     def create_topic(self, topic_name: str) -> str:

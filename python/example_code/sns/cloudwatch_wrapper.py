@@ -7,7 +7,7 @@ Notification scenario: put metric alarm, describe alarms, and delete alarms.
 """
 
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import boto3
 from botocore.exceptions import ClientError
@@ -15,7 +15,7 @@ from botocore.exceptions import ClientError
 logger = logging.getLogger(__name__)
 
 
-# snippet-start:[python.example_code.sns.CloudWatchAlarmWrapper]
+# snippet-start:[python.example_code.cloudwatch.CloudWatchAlarmWrapper]
 class CloudWatchWrapper:
     """Encapsulates Amazon CloudWatch operations for the alarm notification scenario."""
 
@@ -28,13 +28,16 @@ class CloudWatchWrapper:
         self.cloudwatch_client = cloudwatch_client
 
     @classmethod
-    def from_client(cls) -> "CloudWatchWrapper":
+    def from_client(cls, region_name: Optional[str] = None) -> "CloudWatchWrapper":
         """
         Create a CloudWatchWrapper instance using a default Boto3 CloudWatch client.
 
+        :param region_name: The AWS Region for the client. If not given, the
+                            Region from your AWS configuration is used.
+
         :return: An instance of CloudWatchWrapper.
         """
-        cloudwatch_client = boto3.client("cloudwatch")
+        cloudwatch_client = boto3.client("cloudwatch", region_name=region_name)
         return cls(cloudwatch_client)
 
     def put_metric_alarm(
@@ -131,4 +134,4 @@ class CloudWatchWrapper:
             raise
 
 
-# snippet-end:[python.example_code.sns.CloudWatchAlarmWrapper]
+# snippet-end:[python.example_code.cloudwatch.CloudWatchAlarmWrapper]

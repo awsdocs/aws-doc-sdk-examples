@@ -61,6 +61,9 @@ class CloudWatchAlarmNotificationScenario:
         """
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         topic_name = f"alarm-notification-topic-{timestamp}"
+        # The alarm name is set before any AWS call so that cleanup can always
+        # try to delete it. DeleteAlarms succeeds for an alarm that doesn't
+        # exist, so this is safe even if the scenario fails before Step 4.
         self.alarm_name = f"high-cpu-alarm-{timestamp}"
 
         print("-" * 68)

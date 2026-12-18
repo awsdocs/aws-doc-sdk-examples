@@ -1412,7 +1412,7 @@ sns_Scenario_CloudWatchAlarmNotification:
                 - python.example_code.sns.SnsAlarmWrapper
             - description: Wrap &CW; actions.
               snippet_tags:
-                - python.example_code.sns.CloudWatchAlarmWrapper
+                - python.example_code.cloudwatch.CloudWatchAlarmWrapper
   services:
     sns: {CreateTopic, Subscribe, SetTopicAttributes, Publish, Unsubscribe, DeleteTopic}
     cloudwatch: {PutMetricAlarm, DescribeAlarms, DeleteAlarms}
