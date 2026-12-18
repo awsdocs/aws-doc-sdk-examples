@@ -8,12 +8,13 @@ This test runs the full scenario against real AWS resources.
 It is marked with @pytest.mark.integ and only runs after merge.
 """
 
+import uuid
+
 import pytest
 import boto3
-from botocore.exceptions import ClientError
 
 from elasticache_serverless_public_endpoint_wrapper import ElastiCacheServerlessWrapper
-from elasticache_serverless_public_endpoint_scenario import run_scenario, cleanup
+from elasticache_serverless_public_endpoint_scenario import run_scenario
 
 
 @pytest.mark.integ
@@ -25,15 +26,9 @@ class TestElastiCacheServerlessPublicEndpointIntegration:
         Run the full ElastiCache Serverless Public Endpoint scenario
         against real AWS resources.
         """
-        cache_name = "integ-test-public-valkey-cache"
+        cache_name = f"integ-test-public-valkey-{uuid.uuid4().hex[:8]}"
         client = boto3.client("elasticache")
         wrapper = ElastiCacheServerlessWrapper(client)
 
-        try:
-            run_scenario(wrapper, cache_name)
-        finally:
-            try:
-                cleanup(wrapper, cache_name)
-            except ClientError as err:
-                if err.response["Error"]["Code"] != "ServerlessCacheNotFoundFault":
-                    raise
+        # run_scenario deletes the cache it created and raises if that fails.
+        run_scenario(wrapper, cache_name)

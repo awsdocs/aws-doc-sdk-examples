@@ -7,6 +7,8 @@ Unit tests for the ElastiCacheServerlessWrapper class.
 Uses botocore.stub.Stubber to stub every AWS call. No real AWS calls are made.
 """
 
+from unittest.mock import patch
+
 import pytest
 import boto3
 from botocore.stub import Stubber
@@ -199,7 +201,8 @@ class TestDeleteServerlessCache:
 class TestWaitForCacheAvailable:
     """Tests for wait_for_cache_available."""
 
-    def test_wait_for_cache_available_success(self):
+    @patch("elasticache_serverless_public_endpoint_wrapper.time.sleep")
+    def test_wait_for_cache_available_success(self, mock_sleep):
         """Test waiting for cache to become available."""
         client = boto3.client("elasticache", region_name="us-east-1")
         stubber = Stubber(client)
@@ -222,7 +225,7 @@ class TestWaitForCacheAvailable:
         with stubber:
             wrapper = ElastiCacheServerlessWrapper(client)
             result = wrapper.wait_for_cache_available(
-                CACHE_NAME, max_wait_seconds=20, poll_interval=0
+                CACHE_NAME, max_wait_seconds=20, poll_interval=1
             )
             assert result["Status"] == "available"
 
@@ -230,7 +233,8 @@ class TestWaitForCacheAvailable:
 class TestWaitForCacheDeleted:
     """Tests for wait_for_cache_deleted."""
 
-    def test_wait_for_cache_deleted_success(self):
+    @patch("elasticache_serverless_public_endpoint_wrapper.time.sleep")
+    def test_wait_for_cache_deleted_success(self, mock_sleep):
         """Test waiting for cache to be deleted."""
         client = boto3.client("elasticache", region_name="us-east-1")
         stubber = Stubber(client)
@@ -255,10 +259,11 @@ class TestWaitForCacheDeleted:
             wrapper = ElastiCacheServerlessWrapper(client)
             # Should return without error
             wrapper.wait_for_cache_deleted(
-                CACHE_NAME, max_wait_seconds=20, poll_interval=0
+                CACHE_NAME, max_wait_seconds=20, poll_interval=1
             )
 
-    def test_wait_for_cache_deleted_empty_result(self):
+    @patch("elasticache_serverless_public_endpoint_wrapper.time.sleep")
+    def test_wait_for_cache_deleted_empty_result(self, mock_sleep):
         """Test that an empty describe result is treated as deleted."""
         client = boto3.client("elasticache", region_name="us-east-1")
         stubber = Stubber(client)
@@ -273,5 +278,25 @@ class TestWaitForCacheDeleted:
             wrapper = ElastiCacheServerlessWrapper(client)
             # Should return without raising TimeoutError
             wrapper.wait_for_cache_deleted(
-                CACHE_NAME, max_wait_seconds=20, poll_interval=0
+                CACHE_NAME, max_wait_seconds=20, poll_interval=1
             )
+
+    @patch("elasticache_serverless_public_endpoint_wrapper.time.sleep")
+    def test_wait_for_cache_available_empty_result(self, mock_sleep):
+        """Test that an empty describe result raises instead of waiting."""
+        client = boto3.client("elasticache", region_name="us-east-1")
+        stubber = Stubber(client)
+
+        stubber.add_response(
+            "describe_serverless_caches",
+            {"ServerlessCaches": []},
+            {"ServerlessCacheName": CACHE_NAME},
+        )
+
+        with stubber:
+            wrapper = ElastiCacheServerlessWrapper(client)
+            with pytest.raises(RuntimeError):
+                wrapper.wait_for_cache_available(
+                    CACHE_NAME, max_wait_seconds=20, poll_interval=1
+                )
+        mock_sleep.assert_not_called()

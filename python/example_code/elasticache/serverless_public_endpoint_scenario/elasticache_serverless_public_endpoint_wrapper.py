@@ -14,6 +14,7 @@ import time
 from typing import Optional
 
 import boto3
+from botocore.client import BaseClient
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 class ElastiCacheServerlessWrapper:
     """Encapsulates Amazon ElastiCache Serverless operations."""
 
-    def __init__(self, elasticache_client: boto3.client):
+    def __init__(self, elasticache_client: BaseClient):
         """
         Initializes the ElastiCacheServerlessWrapper with an ElastiCache client.
 
@@ -118,9 +119,7 @@ class ElastiCacheServerlessWrapper:
                 return dict()
         except ClientError as err:
             if err.response["Error"]["Code"] == "ServerlessCacheNotFoundFault":
-                logger.error(
-                    "Serverless cache '%s' was not found.", cache_name
-                )
+                logger.info("Serverless cache '%s' was not found.", cache_name)
             else:
                 logger.error(
                     "Couldn't describe serverless cache '%s'. Here's why: %s: %s",
@@ -177,11 +176,17 @@ class ElastiCacheServerlessWrapper:
         :param max_wait_seconds: Maximum time to wait in seconds (default 300).
         :param poll_interval: Time between polls in seconds (default 10).
         :return: The cache details once available.
+        :raises RuntimeError: If the cache cannot be found.
         :raises TimeoutError: If the cache does not become available within the timeout.
         """
         elapsed = 0
         while elapsed < max_wait_seconds:
             cache = self.describe_serverless_cache(cache_name)
+            if not cache:
+                raise RuntimeError(
+                    f"Serverless cache '{cache_name}' was not found while "
+                    "waiting for it to become available."
+                )
             status = cache.get("Status", "unknown")
             logger.info(
                 "Cache '%s' status: %s (elapsed: %ds)", cache_name, status, elapsed
