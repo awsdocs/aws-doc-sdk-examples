@@ -1,0 +1,175 @@
+connect_CreateInstance:
+  title: CreateInstance
+  title_abbrev: CreateInstance
+  synopsis: create an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.CreateInstance
+  services:
+    connect: {CreateInstance}
+connect_DescribeInstance:
+  title: DescribeInstance
+  title_abbrev: DescribeInstance
+  synopsis: describe an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.DescribeInstance
+  services:
+    connect: {DescribeInstance}
+connect_CreateHoursOfOperation:
+  title: CreateHoursOfOperation
+  title_abbrev: CreateHoursOfOperation
+  synopsis: create hours of operation for an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.CreateHoursOfOperation
+  services:
+    connect: {CreateHoursOfOperation}
+connect_CreateQueue:
+  title: CreateQueue
+  title_abbrev: CreateQueue
+  synopsis: create a queue in an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.CreateQueue
+  services:
+    connect: {CreateQueue}
+connect_CreateContactFlow:
+  title: CreateContactFlow
+  title_abbrev: CreateContactFlow
+  synopsis: create a contact flow in an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.CreateContactFlow
+  services:
+    connect: {CreateContactFlow}
+connect_CreateRoutingProfile:
+  title: CreateRoutingProfile
+  title_abbrev: CreateRoutingProfile
+  synopsis: create a routing profile in an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.CreateRoutingProfile
+  services:
+    connect: {CreateRoutingProfile}
+connect_ListSecurityProfiles:
+  title: ListSecurityProfiles
+  title_abbrev: ListSecurityProfiles
+  synopsis: list security profiles for an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.ListSecurityProfiles
+  services:
+    connect: {ListSecurityProfiles}
+connect_CreateUser:
+  title: CreateUser
+  title_abbrev: CreateUser
+  synopsis: create an agent user in an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.CreateUser
+  services:
+    connect: {CreateUser}
+connect_DeleteUser:
+  title: DeleteUser
+  title_abbrev: DeleteUser
+  synopsis: delete an agent user from an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.DeleteUser
+  services:
+    connect: {DeleteUser}
+connect_DeleteInstance:
+  title: DeleteInstance
+  title_abbrev: DeleteInstance
+  synopsis: delete an &CONNlong; instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.DeleteInstance
+  services:
+    connect: {DeleteInstance}
+connect_Scenario:
+  description: "&CONlong; is a cloud contact center service. You can programmatically provision an instance, configure hours of operation, create queues and contact flows using the &CON; Flow Language, set up routing profiles with channel concurrency, discover built-in security profiles, and onboard agent users."
+  title: Build and manage an &CONNlong; contact center using an &AWS; SDK
+  title_abbrev: Build and manage a contact center
+  category: Basics
+  synopsis_list:
+    - Create an &CONNlong; instance and wait for it to become active.
+    - Create hours of operation, a queue, a contact flow, and a routing profile.
+    - List security profiles and find the built-in Agent profile.
+    - Create an agent user with routing and security configurations.
+    - Clean up all resources by deleting the user and instance.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description: Run an interactive scenario at a command prompt.
+              snippet_tags:
+                - python.example_code.connect.ConnectScenario
+            - description: Create a class that wraps Amazon Connect operations.
+              snippet_tags:
+                - python.example_code.connect.ConnectWrapper.decl
+  services:
+    connect: {CreateInstance, DescribeInstance, CreateHoursOfOperation, CreateQueue, CreateContactFlow, CreateRoutingProfile, ListSecurityProfiles, CreateUser, DeleteUser, DeleteInstance}
