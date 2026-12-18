@@ -38,9 +38,9 @@ python -m pip install -r requirements.txt
 
 Code excerpts that show you how to call individual service functions.
 
-- [CreateServerlessCache](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L46)
-- [DeleteServerlessCache](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L135)
-- [DescribeServerlessCaches](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L100)
+- [CreateServerlessCache](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L47)
+- [DeleteServerlessCache](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L134)
+- [DescribeServerlessCaches](serverless_public_endpoint_scenario/elasticache_serverless_public_endpoint_wrapper.py#L101)
 
 ### Scenarios
 
