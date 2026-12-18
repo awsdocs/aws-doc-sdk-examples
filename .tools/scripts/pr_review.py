@@ -324,7 +324,7 @@ def changes_since_generation(generated, full_files):
     # contents are alike, so the changes inside are shown instead of two unrelated files.
     for gen_path in list(only_generated):
         suffix = os.path.splitext(gen_path)[1]
-        best = None
+        best_ratio, best_name = 0.0, None
         if len(code[gen_path]) < RENAME_MIN_CHARS:
             continue
         for pr_name in only_pr:
@@ -335,11 +335,11 @@ def changes_since_generation(generated, full_files):
             ratio = difflib.SequenceMatcher(
                 None, code[gen_path], full_files[pr_by_name[pr_name]]
             ).ratio()
-            if ratio >= RENAME_MIN_RATIO and (best is None or ratio > best[0]):
-                best = (ratio, pr_name)
-        if best is None:
+            if ratio >= RENAME_MIN_RATIO and ratio > best_ratio:
+                best_ratio, best_name = ratio, pr_name
+        if best_name is None:
             continue
-        pr_name = best[1]
+        pr_name = best_name
         only_generated.remove(gen_path)
         only_pr.remove(pr_name)
         renamed.append(f"{os.path.basename(gen_path)} -> {pr_name}")
