@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [Application Auto Scaling User Guide](https://docs.aws.amazon.com/autoscaling/application/userguide/what-is-application-auto-scaling.html)
 - [Application Auto Scaling API Reference](https://docs.aws.amazon.com/autoscaling/application/APIReference/Welcome.html)
-- [SDK for Rust Application Auto Scaling reference](https://docs.rs/aws-sdk-application-auto-scaling/latest/aws_sdk_application-auto-scaling/)
+- [SDK for Rust Application Auto Scaling reference](https://docs.rs/aws-sdk-applicationautoscaling/latest/aws_sdk_applicationautoscaling/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [Amazon Bedrock Agents Runtime User Guide](https://docs.aws.amazon.com/bedrock/latest/userguide/agents.html)
 - [Amazon Bedrock Agents Runtime API Reference](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_Operations_Agents_for_Amazon_Bedrock_Runtime.html)
-- [SDK for Rust Amazon Bedrock Agents Runtime reference](https://docs.rs/aws-sdk-bedrock-agent-runtime/latest/aws_sdk_bedrock-agent-runtime/)
+- [SDK for Rust Amazon Bedrock Agents Runtime reference](https://docs.rs/aws-sdk-bedrockagentruntime/latest/aws_sdk_bedrockagentruntime/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

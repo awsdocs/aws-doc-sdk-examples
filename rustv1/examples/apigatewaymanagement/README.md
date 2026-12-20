@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [API Gateway Management API Developer Guide](https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html)
 - [API Gateway Management API API Reference](https://docs.aws.amazon.com/apigateway/latest/api/API_Operations.html)
-- [SDK for Rust API Gateway Management API reference](https://docs.rs/aws-sdk-apigatewaymanagementapi/latest/aws_sdk_apigatewaymanagementapi/)
+- [SDK for Rust API Gateway Management API reference](https://docs.rs/aws-sdk-apigatewaymanagement/latest/aws_sdk_apigatewaymanagement/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

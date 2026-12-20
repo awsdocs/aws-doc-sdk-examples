@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [Amazon RDS Data Service User Guide](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html)
 - [Amazon RDS Data Service API Reference](https://docs.aws.amazon.com/rdsdataservice/latest/APIReference/Welcome.html)
-- [SDK for Rust Amazon RDS Data Service reference](https://docs.rs/aws-sdk-rds-data/latest/aws_sdk_rds-data/)
+- [SDK for Rust Amazon RDS Data Service reference](https://docs.rs/aws-sdk-rdsdata/latest/aws_sdk_rdsdata/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->
