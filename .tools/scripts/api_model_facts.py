@@ -20,10 +20,8 @@ MAX_MEMBERS = 20
 MAX_FACTS_CHARS = 12000
 
 # A flow-style services entry inside a metadata YAML:  polly: {PutLexicon, GetLexicon}
-# The braces can span lines.
-SERVICE_ENTRY_RE = re.compile(
-    r"^[ \t]+([a-z0-9][a-z0-9-]*):[ \t]*\{([^}]*)\}", re.MULTILINE
-)
+# The braces can span lines, and the opening brace can sit on the line after the service id.
+SERVICE_ENTRY_RE = re.compile(r"^[ \t]+([a-z0-9][a-z0-9-]*):\s*\{([^}]*)\}", re.MULTILINE)
 OPERATION_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
 METADATA_FILE_RE = re.compile(
     r"^\+\+\+ b/(\.doc_gen/metadata/[^\s]+_metadata\.ya?ml)\s*$"

@@ -170,3 +170,33 @@ def test_metadata_operations_reads_null_valued_entries():
     )
     ops = amf.metadata_operations(diff)
     assert ops == {"batch": ["DescribeJobs", "SubmitJob"], "s3": ["PutObject"]}
+
+
+ATHENA_DIFF = """+++ b/.doc_gen/metadata/athena_metadata.yaml
+@@ -265,3 +265,15 @@
+   services:
+     athena:
+       {
+         CreateWorkGroup,
+         GetWorkGroup,
+         StartQueryExecution,
+         GetQueryExecution,
+         GetQueryResults,
+         ListQueryExecutions,
+         CreateNamedQuery,
+         GetNamedQuery,
+         ListNamedQueries,
+         DeleteNamedQuery,
+         DeleteWorkGroup,
+       }
+ athena_CreatePreparedStatement:
+"""
+
+
+def test_the_opening_brace_can_be_on_the_line_after_the_service_id(session):
+    # The existing Athena scenario entry in .doc_gen/metadata/athena_metadata.yaml
+    ops = amf.metadata_operations(ATHENA_DIFF)
+    assert len(ops["athena"]) == 11
+    assert ops["athena"][0] == "CreateWorkGroup" and ops["athena"][-1] == "DeleteWorkGroup"
+    facts = amf.build_api_facts(ATHENA_DIFF, session)
+    assert "StartQueryExecution" in facts and "[athena]" in facts
