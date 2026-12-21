@@ -85,6 +85,7 @@ def test_prompt_has_the_addendum_and_the_hints_when_provenance_is_present():
     body = _invoke(pr_review.parse_provenance(BODY))
     assert "GENERATED EXAMPLE CONTEXT" in body["system"]
     assert "NOT run" in body["system"]
+    assert "22 passed and 0 failed" in body["system"]
     message = body["messages"][0]["content"]
     assert (
         "Generation provenance (hints from the PR description, not verified)" in message
@@ -111,6 +112,20 @@ def test_try_parse_handles_plain_fenced_and_invalid():
     assert pr_review.try_parse_review(BAD) is None
     assert pr_review.try_parse_review("[1, 2]") is None  # valid JSON, not an object
     assert pr_review.try_parse_review("plain text") is None
+
+
+def test_try_parse_refuses_a_reply_without_a_summary_or_with_bad_inline_comments():
+    assert pr_review.try_parse_review("{}") is None
+    assert pr_review.try_parse_review('{"summary": ""}') is None
+    assert pr_review.try_parse_review('{"summary": "   "}') is None
+    assert pr_review.try_parse_review('{"summary": null}') is None
+    assert (
+        pr_review.try_parse_review('{"summary": "ok", "inline_comments": null}') is None
+    )
+    assert (
+        pr_review.try_parse_review('{"summary": "ok", "inline_comments": "x"}') is None
+    )
+    assert pr_review.try_parse_review('{"summary": "ok"}')["summary"] == "ok"
 
 
 def _scripted(*replies):
@@ -177,3 +192,60 @@ def test_retry_note_is_added_to_the_prompt_only_on_a_retry():
 
 def test_the_addendum_does_not_ask_the_review_to_judge_the_readme_command():
     assert "README's run command" not in pr_review.PROVENANCE_ADDENDUM
+
+
+def _outcome(tests=None):
+    provenance = {"Card": "c"}
+    if tests is not None:
+        provenance["Tests"] = tests
+    return pr_review.provenance_addendum(provenance)
+
+
+def test_failures_in_wt_tests_are_not_called_a_pass():
+    text = _outcome("6 passed, 1 failed (unit tests, offline)")
+    assert "6 passed and 1 failed" in text
+    assert "likely defect" in text
+    assert "unit tests passed" not in text
+    assert "Be sure of an import" not in text
+
+
+def test_zero_tests_are_reported_as_zero_tests():
+    text = _outcome("0 passed, 0 failed (unit tests, offline)")
+    assert "zero tests" in text
+    assert "Be sure of an import" not in text
+
+
+def test_a_missing_or_unreadable_wt_tests_is_an_unknown_outcome():
+    for tests in (None, "see the pipeline", ""):
+        text = _outcome(tests)
+        assert "test outcome is unknown" in text
+        assert "passed" not in text.replace("N passed, M failed", "").replace(
+            "ran or passed", ""
+        )
+
+
+def test_the_framework_is_named_only_when_the_pr_names_it():
+    assert "Stubber" not in _outcome("7 passed, 0 failed (unit tests, offline)")
+    assert "Stubber" not in pr_review.provenance_addendum({"Codegen-Operation": "op"})
+    assert "Stubber" in _outcome("7 passed, 0 failed (botocore Stubber, offline)")
+    assert "Stubber" not in pr_review.PROVENANCE_ADDENDUM
+
+
+def test_passing_counts_keep_the_caution_before_blocking():
+    text = _outcome("22 passed, 0 failed (unit tests, offline)")
+    assert "22 passed and 0 failed" in text and "They ran offline." in text
+    assert "Be sure of an import or collection failure" in text
+
+
+def test_a_reply_without_a_summary_or_with_null_inline_comments_is_retried():
+    for unusable in ("{}", '{"summary": "ok", "inline_comments": null}'):
+        invoke, calls = _scripted(unusable, GOOD)
+        assert pr_review.get_parsed_review(invoke)["summary"] == "ok"
+        assert calls == [False, True]
+    invoke, calls = _scripted("{}", "{}")
+    parsed = pr_review.get_parsed_review(invoke)
+    assert calls == [False, True]
+    assert (
+        parsed["summary"] == pr_review.UNPARSED_SUMMARY
+        and parsed["inline_comments"] == []
+    )
