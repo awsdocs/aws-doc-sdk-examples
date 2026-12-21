@@ -84,7 +84,8 @@ def test_parse_first_occurrence_wins_and_values_are_capped():
 def test_prompt_has_the_addendum_and_the_hints_when_provenance_is_present():
     body = _invoke(pr_review.parse_provenance(BODY))
     assert "GENERATED EXAMPLE CONTEXT" in body["system"]
-    assert "NOT run" in body["system"]
+    assert "NOT run" not in body["system"]
+    assert "unknown" in body["system"]
     assert "22 passed and 0 failed" in body["system"]
     message = body["messages"][0]["content"]
     assert (
@@ -279,3 +280,50 @@ def test_the_fallback_fence_is_longer_than_any_backticks_in_the_reply():
     assert reply in review
     plain = pr_review.parse_review_response("no code here")["detailed_review"]
     assert plain.startswith("```\n") and plain.endswith("\n```")
+
+
+def test_the_prompt_does_not_say_the_code_was_not_run_and_attributes_author_claims():
+    for provenance in (
+        {"Card": "c"},
+        {"Tests": "6 passed, 1 failed"},
+        {"Tests": "7 passed, 0 failed"},
+    ):
+        text = pr_review.provenance_addendum(provenance)
+        assert "NOT run" not in text
+        assert "was not run against" not in text
+        assert "Do not say that it was not run" in " ".join(text.split())
+        flat = " ".join(text.split())
+        assert "The author reports running the README example against" in flat
+        assert "unknown unless the author says" in flat
+
+
+def test_a_fence_inside_a_field_does_not_break_the_parse():
+    reply = json.dumps(
+        {
+            "summary": "The example handles an empty page.",
+            "detailed_review": "Output:\n```text\nNo streams found.\n```\n",
+            "inline_comments": [],
+        }
+    )
+    invoke, calls = _scripted(reply)
+    parsed = pr_review.get_parsed_review(invoke)
+    assert parsed["summary"] == "The example handles an empty page."
+    assert calls == [False]
+
+
+def test_a_fence_around_the_whole_reply_is_removed():
+    for fence in ("```json\n{}\n```", "```\n{}\n```", "  ````json\n{}\n````\n"):
+        assert pr_review.try_parse_review(fence.replace("{}", GOOD))["summary"] == "ok"
+
+
+def test_a_non_object_inline_comment_makes_the_reply_unusable_and_is_retried():
+    for bad in ("[null]", '["x"]', "[1]", '[{"path": "a", "line": 1}, null]'):
+        reply = '{"summary": "ok", "inline_comments": %s}' % bad
+        assert pr_review.try_parse_review(reply) is None
+        invoke, calls = _scripted(reply, GOOD)
+        assert pr_review.get_parsed_review(invoke)["summary"] == "ok"
+        assert calls == [False, True]
+    good = (
+        '{"summary": "ok", "inline_comments": [{"path": "a", "line": 1, "body": "b"}]}'
+    )
+    assert pr_review.try_parse_review(good)["summary"] == "ok"
