@@ -29,6 +29,11 @@ For prerequisites, see the [README](../../README.md#Prerequisites) in the `javav
 <!--custom.prerequisites.start-->
 <!--custom.prerequisites.end-->
 
+### Get started
+
+- [Hello Data Firehose](src/main/java/com/example/firehose/HelloFirehose.java#L4) (`ListDeliveryStreams`)
+
+
 ### Single actions
 
 Code excerpts that show you how to call individual service functions.
@@ -54,6 +59,10 @@ functions within the same service.
 
 <!--custom.instructions.start-->
 <!--custom.instructions.end-->
+
+#### Hello Data Firehose
+
+This example shows you how to get started using Data Firehose.
 
 
 

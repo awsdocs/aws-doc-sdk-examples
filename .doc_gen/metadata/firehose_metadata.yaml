@@ -93,3 +93,21 @@ firehose_Scenario_PutRecords:
                 - python/example_code/firehose/scenarios/firehose-put-actions/config.py
   services:
     firehose: {PutRecord, PutRecordBatch}
+firehose_Hello:
+  description: "&FHlong; is a fully managed service for delivering real-time streaming data to destinations such as &S3long; (&S3;), &RSlong;, and other supported endpoints. You can use the ListDeliveryStreams API to enumerate &FH; delivery streams in your account."
+  title: Hello &FH;
+  title_abbrev: Hello &FH;
+  synopsis: get started using &FH;.
+  category: Hello
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/firehose
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - firehose.java2.hello.main
+  services:
+    firehose: {ListDeliveryStreams}
