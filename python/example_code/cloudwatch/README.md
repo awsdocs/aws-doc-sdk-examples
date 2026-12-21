@@ -69,6 +69,7 @@ functions within the same service.
 
 - [Manage custom metrics and alarms](cloudwatch_basics.py)
 - [Send OpenTelemetry metrics and alarm on them with PromQL](cloudwatch_otel.py)
+- [Send a notification when a CloudWatch alarm fires](../sns/sns_cloudwatch_alarm_scenario.py)
 
 
 <!--custom.examples.start-->
@@ -153,6 +154,24 @@ python cloudwatch_otel.py
 
 <!--custom.scenarios.cloudwatch_Scenario_OTelMetrics.start-->
 <!--custom.scenarios.cloudwatch_Scenario_OTelMetrics.end-->
+
+#### Send a notification when a CloudWatch alarm fires
+
+This example shows you how to create an Amazon SNS topic, subscribe an email endpoint, create a CloudWatch alarm that publishes to the topic, send a test message, and verify the alarm configuration.
+
+
+<!--custom.scenario_prereqs.sns_Scenario_CloudWatchAlarmNotification.start-->
+<!--custom.scenario_prereqs.sns_Scenario_CloudWatchAlarmNotification.end-->
+
+Start the example by running the following at a command prompt:
+
+```
+python ../sns/sns_cloudwatch_alarm_scenario.py
+```
+
+
+<!--custom.scenarios.sns_Scenario_CloudWatchAlarmNotification.start-->
+<!--custom.scenarios.sns_Scenario_CloudWatchAlarmNotification.end-->
 
 ### Tests
 

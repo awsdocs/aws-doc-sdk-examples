@@ -57,6 +57,7 @@ functions within the same service.
 - [Detect people and objects in a video](../../example_code/rekognition)
 - [Publish an SMS text message](sns_basics.py)
 - [Publish messages to queues](../../cross_service/topics_and_queues/topics_and_queues_scenario.py)
+- [Send a notification when a CloudWatch alarm fires](sns_cloudwatch_alarm_scenario.py)
 - [Use API Gateway to invoke a Lambda function](../../example_code/lambda)
 - [Use scheduled events to invoke a Lambda function](../../example_code/lambda)
 
@@ -160,6 +161,24 @@ python ../../cross_service/topics_and_queues/topics_and_queues_scenario.py
 
 <!--custom.scenarios.sqs_Scenario_TopicsAndQueues.start-->
 <!--custom.scenarios.sqs_Scenario_TopicsAndQueues.end-->
+
+#### Send a notification when a CloudWatch alarm fires
+
+This example shows you how to create an Amazon SNS topic, subscribe an email endpoint, create a CloudWatch alarm that publishes to the topic, send a test message, and verify the alarm configuration.
+
+
+<!--custom.scenario_prereqs.sns_Scenario_CloudWatchAlarmNotification.start-->
+<!--custom.scenario_prereqs.sns_Scenario_CloudWatchAlarmNotification.end-->
+
+Start the example by running the following at a command prompt:
+
+```
+python sns_cloudwatch_alarm_scenario.py
+```
+
+
+<!--custom.scenarios.sns_Scenario_CloudWatchAlarmNotification.start-->
+<!--custom.scenarios.sns_Scenario_CloudWatchAlarmNotification.end-->
 
 #### Use API Gateway to invoke a Lambda function
 
