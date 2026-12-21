@@ -689,9 +689,9 @@ def invoke_claude(
     previous_review,
     head_sha,
     provenance=None,
+    generated_section="",
     retry_note=False,
     api_facts="",
-    generated_section="",
 ):
     """Send the review request to Claude. `retry_note` asks again after an unreadable reply."""
     system_prompt = REVIEW_CRITERIA
@@ -699,13 +699,13 @@ def invoke_claude(
         system_prompt += provenance_addendum(provenance)
     if api_facts:
         system_prompt += api_model_facts.API_FACTS_ADDENDUM
-    if generated_section:
-        system_prompt += GENERATED_ADDENDUM
     if is_incremental and previous_review:
         system_prompt += INCREMENTAL_REVIEW_ADDENDUM.format(
             previous_review=previous_review[:5000],
             head_sha=head_sha or "(unknown)",
         )
+    if generated_section:
+        system_prompt += GENERATED_ADDENDUM
 
     user_message = f"""## PR: {pr_title}
 
@@ -724,7 +724,7 @@ def invoke_claude(
 
 ### Coding Guidelines
 {guidelines}
-{format_provenance(provenance)}{api_facts}{generated_section}"""
+{format_provenance(provenance)}{api_facts}"""
     if specification:
         user_message += f"""
 ### SPECIFICATION.md (requirements for this scenario)
@@ -739,6 +739,8 @@ item and review the code on its own merits.
 {specification[:10000]}
 ```
 """
+    if generated_section:
+        user_message += generated_section
 
     if retry_note:
         user_message += RETRY_NOTE
@@ -1089,9 +1091,9 @@ def main():
             previous_review,
             head_sha,
             provenance=provenance,
+            generated_section=generated_section,
             retry_note=retry_note,
             api_facts=api_facts,
-            generated_section=generated_section,
         )
 
     parsed_review = get_parsed_review(invoke)
