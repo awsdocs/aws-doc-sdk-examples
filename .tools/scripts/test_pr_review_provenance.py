@@ -231,10 +231,10 @@ def test_the_framework_is_named_only_when_the_pr_names_it():
     assert "Stubber" not in pr_review.PROVENANCE_ADDENDUM
 
 
-def test_passing_counts_keep_the_caution_before_blocking():
+def test_passing_counts_do_not_ask_for_more_caution_before_blocking():
     text = _outcome("22 passed, 0 failed (unit tests, offline)")
     assert "22 passed and 0 failed" in text and "They ran offline." in text
-    assert "Be sure of an import or collection failure" in text
+    assert "Be sure of an import" not in text
 
 
 def test_a_reply_without_a_summary_or_with_null_inline_comments_is_retried():
@@ -249,3 +249,33 @@ def test_a_reply_without_a_summary_or_with_null_inline_comments_is_retried():
         parsed["summary"] == pr_review.UNPARSED_SUMMARY
         and parsed["inline_comments"] == []
     )
+
+
+def test_the_retry_note_is_the_last_thing_in_the_prompt_even_with_a_specification():
+    runtime = FakeRuntime()
+    pr_review.invoke_claude(
+        runtime,
+        "d",
+        "",
+        "c",
+        "g",
+        "the spec",
+        "SPECIFICATION.md",
+        "t",
+        "b",
+        False,
+        None,
+        "s",
+        retry_note=True,
+    )
+    message = runtime.body["messages"][0]["content"]
+    assert "the spec" in message and message.endswith(pr_review.RETRY_NOTE)
+
+
+def test_the_fallback_fence_is_longer_than_any_backticks_in_the_reply():
+    reply = "text\n```python\nprint(1)\n```\nmore"
+    review = pr_review.parse_review_response(reply)["detailed_review"]
+    assert review.startswith("````\n") and review.endswith("\n````")
+    assert reply in review
+    plain = pr_review.parse_review_response("no code here")["detailed_review"]
+    assert plain.startswith("```\n") and plain.endswith("\n```")
