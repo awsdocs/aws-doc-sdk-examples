@@ -358,7 +358,7 @@ polly_Scenario_TagrisIntegration:
   introduced_operations: ["TagResource", "UntagResource", "ListTagsForResource"]
   title: Tag and manage &POLlong; lexicon resources using an &AWS; SDK
   title_abbrev: Tag and manage Polly lexicon resources
-  category: Basics
+  category: Scenarios
   synopsis_list:
     - Create a pronunciation lexicon with tags using PutLexicon.
     - Retrieve lexicon attributes including the ARN with GetLexicon.
