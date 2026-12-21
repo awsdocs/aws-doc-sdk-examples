@@ -141,6 +141,9 @@ def test_addendum_gives_correct_checks_their_own_field():
         "do NOT mention it in `summary` or `detailed_review`" in amf.API_FACTS_ADDENDUM
     )
     assert "Do not speculate about which SDK version" in amf.API_FACTS_ADDENDUM
+    flat = " ".join(amf.API_FACTS_ADDENDUM.split())
+    assert "missing from an operation the facts list" in flat
+    assert "the model may be older than that member" in flat
 
 
 def test_summarize_shape_checks():

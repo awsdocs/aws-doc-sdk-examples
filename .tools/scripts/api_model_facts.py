@@ -186,7 +186,8 @@ service model. They are authoritative for the operations they list.
 - Only when a check has "code_matches_model": false, report it as a [blocking] item in
   `detailed_review`. When it is true, do NOT mention it in `summary` or `detailed_review`.
 - If an operation or member is not in the facts, you cannot verify it. Say so in `detailed_review`
-  instead of marking it blocking.
+  instead of marking it blocking. This includes a member the code uses that is missing from an
+  operation the facts list: the model may be older than that member, so say it cannot be verified.
 - Do not speculate about which SDK version added an operation or member. The PR states its minimum
   version; the facts come from the botocore version in their heading.
 """
