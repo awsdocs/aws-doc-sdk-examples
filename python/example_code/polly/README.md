@@ -34,17 +34,26 @@ python -m pip install -r requirements.txt
 <!--custom.prerequisites.start-->
 <!--custom.prerequisites.end-->
 
+### Get started
+
+- [Hello Amazon Polly](tagris_integration_scenario/polly_hello.py#L18) (`DescribeVoices`)
+
+
 ### Single actions
 
 Code excerpts that show you how to call individual service functions.
 
+- [DeleteLexicon](tagris_integration_scenario/polly_tagging_wrapper.py#L278)
 - [DescribeVoices](polly_wrapper.py#L35)
 - [GetLexicon](polly_wrapper.py#L267)
 - [GetSpeechSynthesisTask](polly_wrapper.py#L229)
 - [ListLexicons](polly_wrapper.py#L286)
+- [ListTagsForResource](tagris_integration_scenario/polly_tagging_wrapper.py#L132)
 - [PutLexicon](polly_wrapper.py#L249)
 - [StartSpeechSynthesisTask](polly_wrapper.py#L147)
 - [SynthesizeSpeech](polly_wrapper.py#L54)
+- [TagResource](tagris_integration_scenario/polly_tagging_wrapper.py#L158)
+- [UntagResource](tagris_integration_scenario/polly_tagging_wrapper.py#L180)
 
 ### Scenarios
 
@@ -52,6 +61,7 @@ Code examples that show you how to accomplish a specific task by calling multipl
 functions within the same service.
 
 - [Create a lip-sync application](../../example_code/polly)
+- [Tag and manage Polly lexicon resources](tagris_integration_scenario/polly_tagris_scenario.py)
 
 
 <!--custom.examples.start-->
@@ -65,6 +75,13 @@ functions within the same service.
 <!--custom.instructions.start-->
 <!--custom.instructions.end-->
 
+#### Hello Amazon Polly
+
+This example shows you how to get started using Amazon Polly.
+
+```
+python tagris_integration_scenario/polly_hello.py
+```
 
 
 #### Create a lip-sync application
@@ -97,6 +114,32 @@ by Amazon Polly to store the output of the asynchronous synthesis task. After th
 completes, the application downloads the output and deletes the S3 object.
 
 <!--custom.scenarios.polly_LipSync.end-->
+
+#### Tag and manage Polly lexicon resources
+
+This example shows you how to do the following:
+
+- Create a pronunciation lexicon with tags using PutLexicon.
+- Retrieve lexicon attributes including the ARN with GetLexicon.
+- List tags on a lexicon with ListTagsForResource.
+- Add tags to a lexicon with TagResource.
+- Remove tags from a lexicon with UntagResource.
+- Synthesize speech using the tagged lexicon with SynthesizeSpeech.
+- List all lexicons in the region with ListLexicons.
+- Delete a lexicon with DeleteLexicon.
+
+<!--custom.scenario_prereqs.polly_Scenario_TagrisIntegration.start-->
+<!--custom.scenario_prereqs.polly_Scenario_TagrisIntegration.end-->
+
+Start the example by running the following at a command prompt:
+
+```
+python tagris_integration_scenario/polly_tagris_scenario.py
+```
+
+
+<!--custom.scenarios.polly_Scenario_TagrisIntegration.start-->
+<!--custom.scenarios.polly_Scenario_TagrisIntegration.end-->
 
 ### Tests
 
