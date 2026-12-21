@@ -1393,3 +1393,26 @@ sns_UsageSmsTopic:
                 - sns.java2.PublishTextSMS.main
   services:
     sns: {}
+sns_Scenario_CloudWatchAlarmNotification:
+  title: Send a notification when a &CW; alarm fires using an &AWS; SDK
+  title_abbrev: Send a notification when a &CW; alarm fires
+  synopsis: create an &SNS; topic, subscribe an email endpoint, create a &CW; alarm that publishes to the topic, send a test message, and verify the alarm configuration.
+  category: Scenarios
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/sns
+          excerpts:
+            - description: Run the scenario.
+              snippet_tags:
+                - python.example_code.sns.Scenario_CloudWatchAlarmNotification
+            - description: Wrap &SNS; actions.
+              snippet_tags:
+                - python.example_code.sns.SnsAlarmWrapper
+            - description: Wrap &CW; actions.
+              snippet_tags:
+                - python.example_code.cloudwatch.CloudWatchAlarmWrapper
+  services:
+    sns: {CreateTopic, Subscribe, GetSubscriptionAttributes, SetTopicAttributes, Publish, Unsubscribe, DeleteTopic}
+    cloudwatch: {PutMetricAlarm, DescribeAlarms, DeleteAlarms}
