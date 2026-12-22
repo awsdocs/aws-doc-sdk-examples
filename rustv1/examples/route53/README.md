@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [Route 53 Developer Guide](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html)
 - [Route 53 API Reference](https://docs.aws.amazon.com/Route53/latest/APIReference/Welcome.html)
-- [SDK for Rust Route 53 reference](https://docs.rs/aws-sdk-route-53/latest/aws_sdk_route-53/)
+- [SDK for Rust Route 53 reference](https://docs.rs/aws-sdk-route53/latest/aws_sdk_route53/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

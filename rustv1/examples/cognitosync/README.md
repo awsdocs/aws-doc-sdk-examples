@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [Amazon Cognito Sync Developer Guide](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-sync.html)
 - [Amazon Cognito Sync API Reference](https://docs.aws.amazon.com/cognitosync/latest/APIReference/Welcome.html)
-- [SDK for Rust Amazon Cognito Sync reference](https://docs.rs/aws-sdk-cognito-sync/latest/aws_sdk_cognito-sync/)
+- [SDK for Rust Amazon Cognito Sync reference](https://docs.rs/aws-sdk-cognitosync/latest/aws_sdk_cognitosync/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

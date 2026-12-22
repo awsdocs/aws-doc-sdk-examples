@@ -66,7 +66,7 @@ in the `rustv1` folder.
 
 - [Secrets Manager User Guide](https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html)
 - [Secrets Manager API Reference](https://docs.aws.amazon.com/secretsmanager/latest/apireference/Welcome.html)
-- [SDK for Rust Secrets Manager reference](https://docs.rs/aws-sdk-secrets-manager/latest/aws_sdk_secrets-manager/)
+- [SDK for Rust Secrets Manager reference](https://docs.rs/aws-sdk-secretsmanager/latest/aws_sdk_secretsmanager/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

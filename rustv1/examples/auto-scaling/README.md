@@ -109,7 +109,7 @@ in the `rustv1` folder.
 
 - [Auto Scaling User Guide](https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html)
 - [Auto Scaling API Reference](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/Welcome.html)
-- [SDK for Rust Auto Scaling reference](https://docs.rs/aws-sdk-auto-scaling/latest/aws_sdk_auto-scaling/)
+- [SDK for Rust Auto Scaling reference](https://docs.rs/aws-sdk-autoscaling/latest/aws_sdk_autoscaling/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->
