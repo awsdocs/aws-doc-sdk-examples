@@ -1,0 +1,109 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Test fixture for the Amazon Connect DescribeContact Contact Lens example.
+  Creates a Connect instance with Contact Lens enabled and a contact flow that
+  turns on Contact Lens conversational analytics for chat and then ends the
+  contact. The integration test starts a chat against this flow to produce a
+  contact that has a Contact Lens analytics configuration.
+
+Parameters:
+  InstanceAlias:
+    Type: String
+    Default: ""
+    Description: >-
+      Alias for the Connect instance. Leave empty to use
+      contact-lens-describe-<account-id>. Aliases must be unique in a Region.
+
+Conditions:
+  UseDefaultAlias: !Equals [!Ref InstanceAlias, ""]
+
+Resources:
+  ConnectInstance:
+    Type: AWS::Connect::Instance
+    Properties:
+      IdentityManagementType: CONNECT_MANAGED
+      InstanceAlias: !If
+        - UseDefaultAlias
+        - !Sub "contact-lens-describe-${AWS::AccountId}"
+        - !Ref InstanceAlias
+      Attributes:
+        InboundCalls: true
+        OutboundCalls: true
+        ContactLens: true
+        ContactflowLogs: true
+
+  ContactLensChatFlow:
+    Type: AWS::Connect::ContactFlow
+    Properties:
+      InstanceArn: !GetAtt ConnectInstance.Arn
+      Name: ContactLensDescribeContactChatFlow
+      Description: Enables Contact Lens analytics for chat, then ends the contact.
+      Type: CONTACT_FLOW
+      State: ACTIVE
+      Content: |
+        {
+          "Version": "2019-10-30",
+          "StartAction": "SetRecordingAndAnalytics",
+          "Actions": [
+            {
+              "Identifier": "SetRecordingAndAnalytics",
+              "Type": "UpdateContactRecordingBehavior",
+              "Parameters": {
+                "RecordingBehavior": {
+                  "RecordedParticipants": ["Agent", "Customer"]
+                },
+                "AnalyticsBehavior": {
+                  "Enabled": "True",
+                  "AnalyticsLanguage": "en-US",
+                  "AnalyticsRedactionBehavior": "Enabled",
+                  "AnalyticsRedactionResults": "RedactedAndOriginal",
+                  "AnalyticsRedactionMaskMode": "PII",
+                  "ChannelConfiguration": {
+                    "Chat": {
+                      "AnalyticsModes": ["ContactLens"]
+                    },
+                    "Voice": {
+                      "AnalyticsModes": []
+                    }
+                  }
+                }
+              },
+              "Transitions": {
+                "NextAction": "Goodbye"
+              }
+            },
+            {
+              "Identifier": "Goodbye",
+              "Type": "MessageParticipant",
+              "Parameters": {
+                "Text": "Thanks for testing Contact Lens. Goodbye."
+              },
+              "Transitions": {
+                "NextAction": "Disconnect",
+                "Errors": [
+                  {
+                    "NextAction": "Disconnect",
+                    "ErrorType": "NoMatchingError"
+                  }
+                ]
+              }
+            },
+            {
+              "Identifier": "Disconnect",
+              "Type": "DisconnectParticipant",
+              "Parameters": {},
+              "Transitions": {}
+            }
+          ]
+        }
+
+Outputs:
+  InstanceId:
+    Description: The ID of the Connect instance.
+    Value: !GetAtt ConnectInstance.Id
+  ContactFlowId:
+    Description: The ID of the chat contact flow that enables Contact Lens.
+    Value: !Select [1, !Split ["/contact-flow/", !GetAtt ContactLensChatFlow.ContactFlowArn]]
