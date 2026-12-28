@@ -128,7 +128,7 @@ class AuroraClusterScenario:
                 db_engine, parameter_group["DBParameterGroupFamily"]
             )
             engine_choices = [
-                ver["EngineVersionDescription"] for ver in engine_versions
+                ver["DBEngineVersionDescription"] for ver in engine_versions
             ]
             print("The available engines for your parameter group are:")
             engine_index = q.choose("Which engine do you want to use? ", engine_choices)

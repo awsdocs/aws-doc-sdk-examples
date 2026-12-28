@@ -16,7 +16,11 @@ class MockManager:
             "DBClusterParameterGroupName": "test-group",
         }
         self.engine_versions = [
-            {"EngineVersion": f"test-version-{i}"} for i in range(1, 4)
+            {
+                "EngineVersion": f"test-version-{i}",
+                "DBEngineVersionDescription": f"test-description-{i}",
+            }
+            for i in range(1, 4)
         ]
         self.admin = "test-admin"
         self.password = "test-password"
