@@ -7,7 +7,7 @@ connect_Hello:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/connect/acs_describe_contact_api_contact_lens_section_scenario
+          github: python/example_code/connect
           excerpts:
             - description:
               snippet_tags:
@@ -23,7 +23,7 @@ connect_DescribeContact:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/connect/acs_describe_contact_api_contact_lens_section_scenario
+          github: python/example_code/connect
           excerpts:
             - description:
               snippet_tags:
@@ -39,7 +39,7 @@ connect_ListInstances:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/connect/acs_describe_contact_api_contact_lens_section_scenario
+          github: python/example_code/connect
           excerpts:
             - description:
               snippet_tags:
@@ -60,7 +60,7 @@ connect_Scenario_DescribeContactContactLens:
     Python:
       versions:
         - sdk_version: 3
-          github: python/example_code/connect/acs_describe_contact_api_contact_lens_section_scenario
+          github: python/example_code/connect
           excerpts:
             - description: Run the DescribeContact Contact Lens scenario.
               snippet_tags:
