@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for Python (Boto3) to work with Amazon Connect.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_Amazon Connect _
+_Amazon Connect is an omnichannel cloud contact center that helps you provide customer service at scale._
 
 ## ⚠ Important
 
