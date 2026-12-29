@@ -32,17 +32,6 @@ python -m pip install -r requirements.txt
 ```
 
 <!--custom.prerequisites.start-->
-The requirements file for these examples is in the
-`acs_describe_contact_api_contact_lens_section_scenario` folder. From this folder, run:
-
-```
-python -m pip install -r acs_describe_contact_api_contact_lens_section_scenario/requirements.txt
-```
-
-The scenario needs an Amazon Connect instance with Contact Lens enabled, and the ID of a contact
-that was handled by a flow with Contact Lens conversational analytics turned on. To create both,
-deploy the CloudFormation template in
-`acs_describe_contact_api_contact_lens_section_scenario/resources/cfn_template.yaml`.
 <!--custom.prerequisites.end-->
 
 ### Get started
@@ -93,6 +82,14 @@ This example shows you how to retrieve and inspect the Contact Lens conversation
 - Display a summary of the full analytics configuration.
 
 <!--custom.scenario_prereqs.connect_Scenario_DescribeContactContactLens.start-->
+You need the contact ID of a completed contact that went through a flow with Contact Lens
+conversational analytics enabled. If you already have such a contact, use its ID.
+
+To create a sample contact, follow the [integration test instructions](#tests). The CloudFormation
+template creates an Amazon Connect instance and a chat flow. The integration test starts a chat
+and waits for the flow to end it. In that instance, open **Contact search**, find the completed
+chat, and copy its **Contact ID**. Run the example from `python/example_code/connect`,
+select the same instance, and enter the contact ID when prompted.
 <!--custom.scenario_prereqs.connect_Scenario_DescribeContactContactLens.end-->
 
 Start the example by running the following at a command prompt:
