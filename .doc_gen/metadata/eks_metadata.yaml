@@ -10,6 +10,15 @@ eks_CreateCluster:
             - description:
               snippet_tags:
                 - eks.rust.create-delete-cluster-create
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.create_cluster.main
   services:
     eks: {CreateCluster}
 eks_DeleteCluster:
@@ -23,5 +32,188 @@ eks_DeleteCluster:
             - description:
               snippet_tags:
                 - eks.rust.create-delete-cluster-delete
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.delete_cluster.main
   services:
     eks: {DeleteCluster}
+eks_Hello:
+  title: Hello &EKS;
+  title_abbrev: Hello &EKS;
+  synopsis: get started using &EKS;.
+  category: Hello
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.hello.main
+  services:
+    eks: {ListClusters}
+eks_DescribeCluster:
+  title: Describe an &EKS; cluster using an &AWS; SDK
+  title_abbrev: Describe a cluster
+  synopsis: describe an &EKS; cluster.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.describe_cluster.main
+  services:
+    eks: {DescribeCluster}
+eks_ListClusters:
+  title: List &EKS; clusters using an &AWS; SDK
+  title_abbrev: List clusters
+  synopsis: list &EKS; clusters.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.list_clusters.main
+  services:
+    eks: {ListClusters}
+eks_CreateNodegroup:
+  title: Create an &EKS; node group using an &AWS; SDK
+  title_abbrev: Create a node group
+  synopsis: create an &EKS; managed node group.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.create_nodegroup.main
+  services:
+    eks: {CreateNodegroup}
+eks_DescribeNodegroup:
+  title: Describe an &EKS; node group using an &AWS; SDK
+  title_abbrev: Describe a node group
+  synopsis: describe an &EKS; managed node group.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.describe_nodegroup.main
+  services:
+    eks: {DescribeNodegroup}
+eks_ListNodegroups:
+  title: List &EKS; node groups using an &AWS; SDK
+  title_abbrev: List node groups
+  synopsis: list &EKS; managed node groups.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.list_nodegroups.main
+  services:
+    eks: {ListNodegroups}
+eks_CreateAddon:
+  title: Create an &EKS; add-on using an &AWS; SDK
+  title_abbrev: Create an add-on
+  synopsis: create an &EKS; add-on.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.create_addon.main
+  services:
+    eks: {CreateAddon}
+eks_DescribeAddon:
+  title: Describe an &EKS; add-on using an &AWS; SDK
+  title_abbrev: Describe an add-on
+  synopsis: describe an &EKS; add-on.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.describe_addon.main
+  services:
+    eks: {DescribeAddon}
+eks_DeleteNodegroup:
+  title: Delete an &EKS; node group using an &AWS; SDK
+  title_abbrev: Delete a node group
+  synopsis: delete an &EKS; managed node group.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description:
+              snippet_tags:
+                - eks.java2.delete_nodegroup.main
+  services:
+    eks: {DeleteNodegroup}
+eks_Scenario_GettingStarted:
+  description: "&EKSlong; (&EKS;) provides managed Kubernetes clusters on &AWS;. You can create clusters with a control plane, add managed node groups for compute capacity, and install add-ons such as the VPC CNI plugin for pod networking. &EKS; handles provisioning, scaling, and lifecycle management of cluster infrastructure."
+  title: Learn &EKS; core operations using an &AWS; SDK
+  title_abbrev: Learn &EKS; core operations
+  synopsis: learn core operations of &EKS; using an &AWS; SDK.
+  category: Basics
+  synopsis_list:
+    - Create an EKS cluster with VPC and IAM prerequisites using CloudFormation.
+    - Describe and list EKS clusters.
+    - Create a managed node group and wait for it to become active.
+    - Describe and list node groups for a cluster.
+    - Install and describe a VPC CNI add-on on the cluster.
+    - Delete the node group and cluster in the correct dependency order.
+    - Clean up all CloudFormation prerequisite resources.
+  languages:
+    Java:
+      versions:
+        - sdk_version: 2
+          github: javav2/example_code/eks
+          sdkguide:
+          excerpts:
+            - description: Run the EKS basics scenario.
+              snippet_tags:
+                - eks.java2.scenario.main
+            - description: EKS actions wrapper with the asynchronous client.
+              snippet_tags:
+                - eks.java2.actions.main
+  services:
+    eks: {CreateCluster, DescribeCluster, ListClusters, CreateNodegroup, DescribeNodegroup, ListNodegroups, CreateAddon, DescribeAddon, DeleteNodegroup, DeleteCluster}
