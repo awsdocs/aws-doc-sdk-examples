@@ -181,7 +181,7 @@ language = {
         1: {
             "base_folder": "rustv1",
             "service_folder": 'rustv1/examples/{{service["name"]}}',
-            "sdk_api_ref": 'https://docs.rs/aws-sdk-{{service["name"]}}/latest/aws_sdk_{{service["name"]}}/',
+            "sdk_api_ref": '{% set name = service["name"] | replace("-","") -%}https://docs.rs/aws-sdk-{{name}}/latest/aws_sdk_{{name}}/',
             "service_folder_overrides": {
                 "api-gateway": "rustv1/examples/apigateway",
                 "apigatewaymanagementapi": "rustv1/examples/apigatewaymanagement",

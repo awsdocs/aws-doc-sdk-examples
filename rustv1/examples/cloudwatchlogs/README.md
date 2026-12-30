@@ -57,7 +57,7 @@ in the `rustv1` folder.
 
 * [CloudWatch Logs User Guide](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html)
 * [CloudWatch Logs API Reference](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/Welcome.html)
-* [SDK for Rust CloudWatch Logs reference](https://docs.rs/aws-sdk-cloudwatch-logs/latest/aws_sdk_cloudwatch-logs/)
+* [SDK for Rust CloudWatch Logs reference](https://docs.rs/aws-sdk-cloudwatchlogs/latest/aws_sdk_cloudwatchlogs/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

@@ -110,7 +110,7 @@ in the `rustv1` folder.
 
 - [Aurora User Guide](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html)
 - [Aurora API Reference](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/Welcome.html)
-- [SDK for Rust Aurora reference](https://docs.rs/aws-sdk-aurora/latest/aws_sdk_aurora/)
+- [SDK for Rust Aurora reference](https://docs.rs/aws-sdk-rds/latest/aws_sdk_rds/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->

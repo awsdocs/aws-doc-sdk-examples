@@ -57,7 +57,7 @@ in the `rustv1` folder.
 
 * [Amazon Cognito Identity Developer Guide](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html)
 * [Amazon Cognito Identity API Reference](https://docs.aws.amazon.com/cognitoidentity/latest/APIReference/Welcome.html)
-* [SDK for Rust Amazon Cognito Identity reference](https://docs.rs/aws-sdk-cognito-identity/latest/aws_sdk_cognito-identity/)
+* [SDK for Rust Amazon Cognito Identity reference](https://docs.rs/aws-sdk-cognitoidentity/latest/aws_sdk_cognitoidentity/)
 
 <!--custom.resources.start-->
 <!--custom.resources.end-->
