@@ -196,10 +196,18 @@ class SESv2Workflow:
         """
         # Get the list of contacts
         # snippet-start:[python.example_code.sesv2.ListContacts]
+        # ListContacts returns one page at a time. Follow NextToken until it is
+        # absent so that every subscriber on the list gets the newsletter.
+        contacts = []
         try:
-            contacts_response = self.ses_client.list_contacts(
-                ContactListName=CONTACT_LIST_NAME
-            )
+            request = {"ContactListName": CONTACT_LIST_NAME}
+            while True:
+                contacts_response = self.ses_client.list_contacts(**request)
+                contacts.extend(contacts_response["Contacts"])
+                next_token = contacts_response.get("NextToken")
+                if not next_token:
+                    break
+                request["NextToken"] = next_token
         except ClientError as e:
             if e.response["Error"]["Code"] == "NotFoundException":
                 print(f"Contact list '{CONTACT_LIST_NAME}' does not exist.")
@@ -211,7 +219,7 @@ class SESv2Workflow:
         # Send the coupon newsletter to each contact
         coupon_items = load_file_content("sample_coupons.json")
 
-        for contact in contacts_response["Contacts"]:
+        for contact in contacts:
             email_address = contact["EmailAddress"]
             try:
                 # snippet-start:[python.example_code.sesv2.SendEmail.template]

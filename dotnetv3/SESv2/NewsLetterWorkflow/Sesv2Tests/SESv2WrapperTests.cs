@@ -171,6 +171,46 @@ public class SESv2WrapperTests
     }
 
     [Fact]
+    [Order(3)]
+    [Trait("Category", "Unit")]
+    public async Task TestListContactsFollowsNextToken()
+    {
+        // Arrange: the contact list spans two pages.
+        var mockSesV2Service = new Mock<IAmazonSimpleEmailServiceV2>();
+        var tokensSent = new List<string?>();
+
+        mockSesV2Service.Setup(client => client.ListContactsAsync(
+                It.IsAny<ListContactsRequest>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((ListContactsRequest request, CancellationToken token) =>
+            {
+                tokensSent.Add(request.NextToken);
+                return Task.FromResult(request.NextToken == null
+                    ? new ListContactsResponse
+                    {
+                        Contacts = new List<Contact> { new Contact { EmailAddress = "test1@example.com" } },
+                        NextToken = "page-2",
+                        HttpStatusCode = HttpStatusCode.OK
+                    }
+                    : new ListContactsResponse
+                    {
+                        Contacts = new List<Contact> { new Contact { EmailAddress = "test2@example.com" } },
+                        HttpStatusCode = HttpStatusCode.OK
+                    });
+            });
+
+        var sESv2Wrapper = new SESv2Wrapper(mockSesV2Service.Object);
+
+        // Act
+        var contacts = await sESv2Wrapper.ListContactsAsync("weekly-coupons-newsletter");
+
+        // Assert
+        Assert.Equal(new List<string?> { null, "page-2" }, tokensSent);
+        Assert.Equal(new[] { "test1@example.com", "test2@example.com" },
+            contacts.Select(c => c.EmailAddress));
+    }
+
+    [Fact]
     [Order(4)]
     [Trait("Category", "Unit")]
     public void TestMonitorAndReview()

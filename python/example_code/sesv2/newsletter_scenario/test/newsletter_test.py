@@ -221,6 +221,39 @@ class TestSESv2WorkflowSendCouponNewsletter:
         expected_output = "Newsletter sent to 'user+1@example.com'.\nNewsletter sent to 'user+2@example.com'.\nNewsletter sent to 'user+3@example.com'.\n"
         assert captured_output.getvalue() == expected_output
 
+    @patch(
+        "newsletter.load_file_content",
+        return_value='[{"details": "20% off on all electronics"}]',
+    )
+    def test_send_coupon_newsletter_multiple_pages(self, mock_load_file_content):
+        self.ses_client.list_contacts.side_effect = [
+            {
+                "Contacts": [{"EmailAddress": "user+1@example.com"}],
+                "NextToken": "page-2",
+            },
+            {"Contacts": [{"EmailAddress": "user+2@example.com"}]},
+        ]
+        self.ses_client.send_email.return_value = None
+
+        captured_output = StringIO()
+        sys.stdout = captured_output
+        self.workflow.send_coupon_newsletter()
+        sys.stdout = sys.__stdout__
+
+        assert self.ses_client.list_contacts.call_count == 2
+        second_call = self.ses_client.list_contacts.call_args_list[1]
+        assert second_call.kwargs == {
+            "ContactListName": CONTACT_LIST_NAME,
+            "NextToken": "page-2",
+        }
+        sent_to = [
+            call.kwargs["Destination"]["ToAddresses"]
+            for call in self.ses_client.send_email.call_args_list
+        ]
+        assert sent_to == [["user+1@example.com"], ["user+2@example.com"]]
+        expected_output = "Newsletter sent to 'user+1@example.com'.\nNewsletter sent to 'user+2@example.com'.\n"
+        assert captured_output.getvalue() == expected_output
+
     def test_send_coupon_newsletter_error_contact_list_not_found(self):
         self.ses_client.list_contacts.side_effect = ClientError(
             error_response={"Error": {"Code": "NotFoundException"}},

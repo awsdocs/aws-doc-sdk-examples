@@ -6,6 +6,7 @@ package com.example.sesv2;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
@@ -18,6 +19,7 @@ import java.io.PrintStream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -286,6 +288,29 @@ public class NewsletterWorkflowTest {
       assertThat(output,
           containsString("Newsletter sent to user+ses-weekly-newsletter-" + i + "@example.com: message-id"));
     }
+  }
+
+  @Test
+  public void test_sendCouponNewsletter_multiplePages() {
+    ListContactsResponse firstPage = ListContactsResponse.builder()
+        .contacts(Contact.builder().emailAddress("user+ses-weekly-newsletter-1@example.com").build())
+        .nextToken("page-2")
+        .build();
+    ListContactsResponse secondPage = ListContactsResponse.builder()
+        .contacts(Contact.builder().emailAddress("user+ses-weekly-newsletter-2@example.com").build())
+        .build();
+    when(sesClient.listContacts(any(ListContactsRequest.class))).thenReturn(firstPage, secondPage);
+
+    SendEmailResponse newsletterResponse = SendEmailResponse.builder().messageId("message-id").build();
+    when(sesClient.sendEmail(any(SendEmailRequest.class))).thenReturn(
+        newsletterResponse);
+
+    scenario.sendCouponNewsletter();
+
+    ArgumentCaptor<ListContactsRequest> listRequests = ArgumentCaptor.forClass(ListContactsRequest.class);
+    verify(sesClient, times(2)).listContacts(listRequests.capture());
+    assertEquals("page-2", listRequests.getAllValues().get(1).nextToken());
+    assertEquals("weekly-coupons-newsletter", listRequests.getAllValues().get(1).contactListName());
   }
 
   @Test

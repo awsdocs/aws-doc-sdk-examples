@@ -356,8 +356,20 @@ public class SESv2Wrapper
 
         try
         {
-            var response = await _sesClient.ListContactsAsync(request);
-            return response.Contacts;
+            // ListContacts returns one page at a time. Follow NextToken until it is
+            // empty so that every subscriber on the list is returned.
+            var contacts = new List<Contact>();
+            do
+            {
+                var response = await _sesClient.ListContactsAsync(request);
+                if (response.Contacts != null)
+                {
+                    contacts.AddRange(response.Contacts);
+                }
+                request.NextToken = response.NextToken;
+            } while (!string.IsNullOrEmpty(request.NextToken));
+
+            return contacts;
         }
         catch (NotFoundException ex)
         {

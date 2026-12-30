@@ -277,17 +277,23 @@ public class NewsletterWorkflow {
       // Retrieve the list of contacts from the "weekly-coupons-newsletter" contact
       // list
       // snippet-start:[sesv2.java2.newsletter.ListContacts]
-      ListContactsRequest contactListRequest = ListContactsRequest.builder()
-          .contactListName(CONTACT_LIST_NAME)
-          .build();
-
-      List<String> contactEmails;
+      List<String> contactEmails = new ArrayList<>();
       try {
-        ListContactsResponse contactListResponse = sesClient.listContacts(contactListRequest);
+        // ListContacts returns one page at a time. Follow nextToken until it is
+        // absent so that every subscriber on the list gets the newsletter.
+        String nextToken = null;
+        do {
+          ListContactsRequest contactListRequest = ListContactsRequest.builder()
+              .contactListName(CONTACT_LIST_NAME)
+              .nextToken(nextToken)
+              .build();
+          ListContactsResponse contactListResponse = sesClient.listContacts(contactListRequest);
 
-        contactEmails = contactListResponse.contacts().stream()
-            .map(Contact::emailAddress)
-            .toList();
+          contactListResponse.contacts().stream()
+              .map(Contact::emailAddress)
+              .forEach(contactEmails::add);
+          nextToken = contactListResponse.nextToken();
+        } while (nextToken != null && !nextToken.isEmpty());
       } catch (Exception e) {
         // TODO: Remove when listContacts's GET body issue is resolved.
         contactEmails = this.contacts;
