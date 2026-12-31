@@ -31,4 +31,6 @@ def test_cases_on_contact_scenario_integration(input_mocker):
     answers = ["1", ""] if len(active_instances) > 1 else [""]
     input_mocker.mock_answers(answers)
 
-    CasesOnContactScenario(wrapper).run()
+    # run() returns False when no contact could be read, for example when the
+    # account lacks connect:DescribeContact. Finding zero cases still passes.
+    assert CasesOnContactScenario(wrapper).run()
