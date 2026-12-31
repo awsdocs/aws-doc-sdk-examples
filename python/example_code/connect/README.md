@@ -32,6 +32,8 @@ python -m pip install -r requirements.txt
 ```
 
 <!--custom.prerequisites.start-->
+Each scenario has its own `requirements.txt` in its folder, so run the install command from
+that folder.
 <!--custom.prerequisites.end-->
 
 ### Get started
@@ -43,6 +45,7 @@ python -m pip install -r requirements.txt
 Code examples that show you how to accomplish a specific task by calling multiple
 functions within the same service.
 
+- [Cases on Contact scenario](cases_on_contact_scenario/cases_on_contact_scenario.py)
 - [Retrieve Contact Lens analytics configuration](acs_describe_contact_api_contact_lens_section_scenario/acs_describe_contact_api_contact_lens_section_scenario.py)
 
 ### Actions
@@ -50,6 +53,7 @@ _Actions_ are code excerpts from larger programs and must be run in context. Whi
 
 - [DescribeContact](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L47)
 - [ListInstances](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L89)
+- [SearchContacts](cases_on_contact_scenario/cases_on_contact_wrapper.py#L90)
 
 
 <!--custom.examples.start-->
@@ -71,6 +75,28 @@ This example shows you how to get started using Amazon Connect.
 python acs_describe_contact_api_contact_lens_section_scenario/connect_hello.py
 ```
 
+
+#### Cases on Contact scenario
+
+This example shows you how to do the following:
+
+- List Amazon Connect instances and select an active instance.
+- Search for recent contacts in a time range using SearchContacts.
+- Describe a contact using DescribeContact and inspect the Cases field.
+- Display case IDs and reference numbers associated with the contact.
+
+<!--custom.scenario_prereqs.connect_Scenario_CasesOnContact.start-->
+<!--custom.scenario_prereqs.connect_Scenario_CasesOnContact.end-->
+
+Start the example by running the following at a command prompt:
+
+```
+python cases_on_contact_scenario/cases_on_contact_scenario.py
+```
+
+
+<!--custom.scenarios.connect_Scenario_CasesOnContact.start-->
+<!--custom.scenarios.connect_Scenario_CasesOnContact.end-->
 
 #### Retrieve Contact Lens analytics configuration
 

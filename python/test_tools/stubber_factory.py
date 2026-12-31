@@ -27,6 +27,7 @@ from test_tools.cloudwatch_logs_stubber import CloudWatchLogsStubber
 from test_tools.cognito_idp_stubber import CognitoIdpStubber
 from test_tools.comprehend_stubber import ComprehendStubber
 from test_tools.config_stubber import ConfigStubber
+from test_tools.connect_stubber import ConnectStubber
 from test_tools.controltower_stubber import ControlTowerStubber
 from test_tools.controlcatalog_stubber import ControlCatalogStubber
 from test_tools.dynamodb_stubber import DynamoStubber
@@ -119,6 +120,8 @@ def stubber_factory(service_name):
         return ComprehendStubber
     elif service_name == "config":
         return ConfigStubber
+    elif service_name == "connect":
+        return ConnectStubber
     elif service_name == "controltower":
         return ControlTowerStubber
     elif service_name == "controlcatalog":

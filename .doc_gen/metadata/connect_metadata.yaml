@@ -70,3 +70,43 @@ connect_Scenario_DescribeContactContactLens:
                 - python.example_code.connect.ConnectWrapper.decl
   services:
     connect: {DescribeContact, ListInstances}
+connect_SearchContacts:
+  title: Search for contacts using &CON;
+  title_abbrev: Search for contacts
+  synopsis: search for &CON; contacts in a time range.
+  category: Actions
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description:
+              snippet_tags:
+                - python.example_code.connect.SearchContacts
+  services:
+    connect: {SearchContacts}
+connect_Scenario_CasesOnContact:
+  description: "&CONlong; Cases on Contact provides case association data directly in the Contact object returned by DescribeContact. Each contact can include a Cases field containing CaseId and CaseReferenceNumber entries, eliminating the need for separate lookups to the &CON; Cases service to determine which cases are linked to a contact interaction."
+  title: Cases on Contact scenario for &CON; using an &AWS; SDK
+  title_abbrev: Cases on Contact scenario
+  category: Scenarios
+  synopsis_list:
+    - List Amazon Connect instances and select an active instance.
+    - Search for recent contacts in a time range using SearchContacts.
+    - Describe a contact using DescribeContact and inspect the Cases field.
+    - Display case IDs and reference numbers associated with the contact.
+  languages:
+    Python:
+      versions:
+        - sdk_version: 3
+          github: python/example_code/connect
+          excerpts:
+            - description: Run an interactive scenario demonstrating the Cases on Contact feature.
+              snippet_tags:
+                - python.example_code.connect.CasesOnContactScenario
+            - description: Create a class that wraps Amazon Connect operations.
+              snippet_tags:
+                - python.example_code.connect.CasesOnContact.ConnectWrapper.decl
+  services:
+    connect: {ListInstances, DescribeContact, SearchContacts}
