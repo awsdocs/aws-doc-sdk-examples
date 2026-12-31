@@ -19,8 +19,16 @@ def test_cases_on_contact_scenario_integration(input_mocker):
     """
     Runs the full Cases on Contact scenario against a real AWS account.
     No ContactId is supplied, which forces a search. All operations are
-    read-only, so no cleanup is needed.
+    read-only, so no cleanup is needed. When the account has several active
+    instances, the scenario asks which one to use, so the test picks the first.
     """
-    input_mocker.mock_answers([""])
+    wrapper = ConnectWrapper.from_client()
+    active_instances = [
+        inst
+        for inst in wrapper.list_instances()
+        if inst.get("InstanceStatus") == "ACTIVE"
+    ]
+    answers = ["1", ""] if len(active_instances) > 1 else [""]
+    input_mocker.mock_answers(answers)
 
-    CasesOnContactScenario(ConnectWrapper.from_client()).run()
+    CasesOnContactScenario(wrapper).run()
