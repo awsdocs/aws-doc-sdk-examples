@@ -79,7 +79,7 @@ Call `PutLexicon` to create a pronunciation lexicon and apply tags at creation t
   |---|---|---|---|
   | Name | String | Yes | Lexicon name. Must match `[0-9A-Za-z]{1,20}`. |
   | Content | String | Yes | PLS lexicon content in valid XML format. |
-  | Tags | List of Tag | No | **New parameter (Tagris integration)**. A list of key-value tag pairs to apply to the lexicon at creation. Each tag has a `Key` (string) and `Value` (string). |
+  | Tags | Map of String to String | No | **New parameter (Tagris integration)**. Key-value tag pairs to apply to the lexicon at creation, for example `{"Environment": "Development"}`. |
 
 - **Response**: Empty on success (HTTP 200).
 - **Errors**: `InvalidLexiconException`, `UnsupportedPlsAlphabetException`, `UnsupportedPlsLanguageException`, `LexiconSizeExceededException`, `MaxLexemeLengthExceededException`, `MaxLexiconsNumberExceededException`, `ServiceFailureException`.
@@ -121,7 +121,7 @@ Call `ListTagsForResource` to verify the tags that were applied during creation.
 - **Response**:
   | Field | Type | Description |
   |---|---|---|
-  | Tags | List of Tag | Each tag has `Key` (String) and `Value` (String). |
+  | Tags | Map of String to String | The tags on the resource, as key-value pairs. |
 
 - **Errors**: `ResourceNotFoundException`, `ServiceFailureException`, `ValidationException`.
 
@@ -135,7 +135,7 @@ Call `TagResource` to add more tags to the lexicon.
   | Parameter | Type | Required | Description |
   |---|---|---|---|
   | ResourceArn | String | Yes | The ARN of the Polly lexicon resource. |
-  | Tags | List of Tag | Yes | Tags to add. Each tag has `Key` (String) and `Value` (String). |
+  | Tags | Map of String to String | Yes | Tags to add, as key-value pairs. |
 
 - **Response**: Empty on success.
 - **Errors**: `ResourceNotFoundException`, `ServiceFailureException`, `ValidationException`.

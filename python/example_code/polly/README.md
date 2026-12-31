@@ -129,6 +129,13 @@ This example shows you how to do the following:
 - Delete a lexicon with DeleteLexicon.
 
 <!--custom.scenario_prereqs.polly_Scenario_TagrisIntegration.start-->
+This scenario needs a newer SDK than the other Polly examples, because tagging
+operations were added recently. From this directory, install the scenario's
+requirements:
+
+```
+python -m pip install -r tagris_integration_scenario/requirements.txt
+```
 <!--custom.scenario_prereqs.polly_Scenario_TagrisIntegration.end-->
 
 Start the example by running the following at a command prompt:

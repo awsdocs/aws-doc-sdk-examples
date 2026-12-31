@@ -22,6 +22,8 @@ integration for lexicon resources:
 import logging
 import os
 import tempfile
+import uuid
+from typing import Optional
 
 from botocore.exceptions import ClientError
 
@@ -43,7 +45,18 @@ LEXICON_CONTENT = """<?xml version="1.0" encoding="UTF-8"?>
   </lexeme>
 </lexicon>"""
 
-LEXICON_NAME = "TagDemoLexicon"
+# Each run uses a unique lexicon name, so the example never overwrites or
+# deletes a lexicon that it did not create. Lexicon names must match
+# [0-9A-Za-z]{1,20}.
+LEXICON_NAME_PREFIX = "TagDemo"
+EXPECTED_INITIAL_TAGS = {"Environment": "Development", "Project": "PollyTagDemo"}
+EXPECTED_ADDED_TAGS = {"Team": "TextToSpeech"}
+EXPECTED_FINAL_TAGS = {"Environment": "Development", "Team": "TextToSpeech"}
+
+
+def make_lexicon_name() -> str:
+    """Returns a lexicon name that is unique to this run."""
+    return f"{LEXICON_NAME_PREFIX}{uuid.uuid4().hex[:12]}"
 
 
 # snippet-start:[python.example_code.polly.PollyTagrisScenario]
@@ -55,6 +68,8 @@ class PollyTagrisScenario:
         :param polly_wrapper: An instance of PollyWrapper for Polly operations.
         """
         self.polly_wrapper = polly_wrapper
+        self.lexicon_name = make_lexicon_name()
+        self.lexicon_created = False
         self.lexicon_arn = None
         self.audio_path = None
 
@@ -75,32 +90,53 @@ class PollyTagrisScenario:
             self._step8_synthesize_speech()
             self._step9_list_all_lexicons()
         finally:
-            self._cleanup()
+            cleanup_error = self._cleanup()
+        if cleanup_error is not None:
+            raise RuntimeError(
+                f"Cleanup failed. Delete lexicon '{self.lexicon_name}' manually "
+                f"to avoid leaving it in your account."
+            ) from cleanup_error
 
         print("-" * 68)
         print("Amazon Polly Tagris Integration Scenario complete!")
         print("-" * 68)
 
+    @staticmethod
+    def _verify_tags(actual: dict, expected: dict) -> None:
+        """
+        Checks that the tags on the lexicon exactly match the expected tags.
+
+        :param actual: The tags returned by ListTagsForResource.
+        :param expected: The tags that the lexicon should have.
+        :raises RuntimeError: When the tags do not match.
+        """
+        if actual != expected:
+            raise RuntimeError(
+                f"Unexpected tags on the lexicon. Expected {expected}, "
+                f"but found {actual}."
+            )
+
     def _step1_create_lexicon_with_tags(self) -> None:
         """Step 1: Create a lexicon with tags using PutLexicon."""
         print("\nStep 1: Creating lexicon with tags...")
-        tags = {"Environment": "Development", "Project": "PollyTagDemo"}
+        tags = dict(EXPECTED_INITIAL_TAGS)
         self.polly_wrapper.put_lexicon(
-            name=LEXICON_NAME, content=LEXICON_CONTENT, tags=tags
+            name=self.lexicon_name, content=LEXICON_CONTENT, tags=tags
         )
-        print(f"  Created lexicon '{LEXICON_NAME}' with tags:")
+        self.lexicon_created = True
+        print(f"  Created lexicon '{self.lexicon_name}' with tags:")
         for key, value in tags.items():
             print(f"    {key} = {value}")
 
     def _step2_get_lexicon_arn(self) -> None:
         """Step 2: Retrieve the lexicon ARN using GetLexicon."""
         print("\nStep 2: Retrieving lexicon details...")
-        response = self.polly_wrapper.get_lexicon(LEXICON_NAME)
+        response = self.polly_wrapper.get_lexicon(self.lexicon_name)
         attributes = response.get("LexiconAttributes", dict())
         self.lexicon_arn = attributes.get("LexiconArn")
         if not self.lexicon_arn:
             raise RuntimeError(
-                f"GetLexicon did not return an ARN for lexicon '{LEXICON_NAME}'."
+                f"GetLexicon did not return an ARN for lexicon '{self.lexicon_name}'."
             )
         print(f"  Lexicon ARN: {self.lexicon_arn}")
         print(f"  Language:    {attributes.get('LanguageCode', 'N/A')}")
@@ -115,15 +151,13 @@ class PollyTagrisScenario:
         print(f"  Found {len(tags)} tag(s):")
         for key, value in tags.items():
             print(f"    {key} = {value}")
-        if "Environment" in tags and "Project" in tags:
-            print("  ✓ Both creation-time tags verified.")
-        else:
-            print("  ✗ Expected 'Environment' and 'Project' tags were not found.")
+        self._verify_tags(tags, EXPECTED_INITIAL_TAGS)
+        print("  ✓ Both creation-time tags verified.")
 
     def _step4_add_tags(self) -> None:
         """Step 4: Add additional tags using TagResource."""
         print("\nStep 4: Adding 'Team' tag...")
-        new_tags = {"Team": "TextToSpeech"}
+        new_tags = dict(EXPECTED_ADDED_TAGS)
         self.polly_wrapper.tag_resource(self.lexicon_arn, new_tags)
         print("  Added tag: Team = TextToSpeech")
 
@@ -134,10 +168,8 @@ class PollyTagrisScenario:
         print(f"  Found {len(tags)} tag(s):")
         for key, value in tags.items():
             print(f"    {key} = {value}")
-        if "Team" in tags:
-            print("  ✓ New 'Team' tag verified.")
-        else:
-            print("  ✗ Expected 'Team' tag was not found.")
+        self._verify_tags(tags, {**EXPECTED_INITIAL_TAGS, **EXPECTED_ADDED_TAGS})
+        print("  ✓ New 'Team' tag verified.")
 
     def _step6_remove_tag(self) -> None:
         """Step 6: Remove a tag using UntagResource."""
@@ -152,10 +184,8 @@ class PollyTagrisScenario:
         print(f"  Found {len(tags)} tag(s):")
         for key, value in tags.items():
             print(f"    {key} = {value}")
-        if "Project" not in tags and "Environment" in tags and "Team" in tags:
-            print("  ✓ 'Project' removed; 'Environment' and 'Team' remain.")
-        else:
-            print("  ✗ Tags after removal were not as expected.")
+        self._verify_tags(tags, EXPECTED_FINAL_TAGS)
+        print("  ✓ 'Project' removed; 'Environment' and 'Team' remain.")
 
     def _step8_synthesize_speech(self) -> None:
         """Step 8: Use the tagged lexicon for speech synthesis."""
@@ -166,7 +196,7 @@ class PollyTagrisScenario:
             output_format="mp3",
             voice_id="Joanna",
             engine="neural",
-            lexicon_names=[LEXICON_NAME],
+            lexicon_names=[self.lexicon_name],
         )
         content_type = response.get("ContentType", "unknown")
         chars = response.get("RequestCharacters", 0)
@@ -201,21 +231,35 @@ class PollyTagrisScenario:
                 modified = attrs.get("LastModified", "N/A")
                 print(f"  {name}  ARN: {arn}  Language: {lang}  Modified: {modified}")
 
-    def _cleanup(self) -> None:
-        """Clean up by deleting the lexicon."""
-        print("\nCleanup: Deleting the demo lexicon...")
-        try:
-            self.polly_wrapper.delete_lexicon(LEXICON_NAME)
-            print(f"  Deleted lexicon '{LEXICON_NAME}'.")
-        except ClientError as err:
-            if err.response["Error"]["Code"] == "LexiconNotFoundException":
-                print(f"  Lexicon '{LEXICON_NAME}' was already deleted.")
-            else:
-                logger.error("Error during cleanup: %s", err)
+    def _cleanup(self) -> Optional[ClientError]:
+        """
+        Cleans up by deleting the lexicon, but only if this run created it, and
+        by removing the generated audio file.
 
-        # Remove any generated audio file
+        :return: The unexpected error from DeleteLexicon, or None.
+        """
+        print("\nCleanup: Deleting the demo lexicon...")
+        cleanup_error = None
+        if self.lexicon_created:
+            try:
+                self.polly_wrapper.delete_lexicon(self.lexicon_name)
+                print(f"  Deleted lexicon '{self.lexicon_name}'.")
+            except ClientError as err:
+                if err.response["Error"]["Code"] == "LexiconNotFoundException":
+                    print(f"  Lexicon '{self.lexicon_name}' was already deleted.")
+                else:
+                    logger.error(
+                        "Couldn't delete lexicon '%s'. Delete it manually: %s",
+                        self.lexicon_name,
+                        err,
+                    )
+                    cleanup_error = err
+        else:
+            print("  No lexicon was created, so there is nothing to delete.")
+        # Remove any generated audio file, even if the delete failed.
         if self.audio_path is not None and os.path.exists(self.audio_path):
             os.remove(self.audio_path)
+        return cleanup_error
 
 
 # snippet-end:[python.example_code.polly.PollyTagrisScenario]
