@@ -96,7 +96,8 @@ class CasesOnContactScenario:
 
     def _setup(self) -> Optional[str]:
         """
-        Lists instances and returns the first active instance ID.
+        Lists instances and returns an active instance ID. A single active
+        instance is used automatically; with several, the user chooses one.
 
         :return: The active instance ID, or None if none found.
         """
@@ -114,7 +115,18 @@ class CasesOnContactScenario:
             )
             return None
 
-        selected = active_instances[0]
+        if len(active_instances) == 1:
+            selected = active_instances[0]
+        else:
+            # A contact ID is only valid in the instance that owns it, so
+            # let the user choose instead of assuming the first instance.
+            print(f"\nFound {len(active_instances)} active instances.")
+            labels = [
+                f"{inst.get('InstanceAlias', 'N/A')} (ID: {inst.get('Id', 'N/A')})"
+                for inst in active_instances
+            ]
+            choice = q.choose("Which instance do you want to use? ", labels)
+            selected = active_instances[choice]
         instance_id = selected.get("Id", "N/A")
         alias = selected.get("InstanceAlias", "N/A")
         print(f"\nUsing instance: {alias} (ID: {instance_id})")

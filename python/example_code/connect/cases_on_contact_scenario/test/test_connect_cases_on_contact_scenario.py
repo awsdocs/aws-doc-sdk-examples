@@ -402,3 +402,46 @@ def test_preserve_direct_not_found_hint(manager, capsys):
         "Check that the ContactId belongs to this instance and is less than 24 "
         "months old." in out
     )
+
+
+OTHER_INSTANCE_ID = "11111111-2222-3333-4444-555555555555"
+OTHER_INSTANCE = {
+    "Id": OTHER_INSTANCE_ID,
+    "InstanceAlias": "other-instance",
+    "InstanceStatus": "ACTIVE",
+}
+
+
+@pytest.mark.parametrize("answer", ["1", "2"])
+def test_multiple_active_instances_user_chooses(
+    manager, input_mocker, capsys, answer
+):
+    chosen = [ACTIVE_INSTANCE, OTHER_INSTANCE][int(answer) - 1]
+    manager.stubber.stub_list_instances([ACTIVE_INSTANCE, OTHER_INSTANCE])
+    input_mocker.mock_answers([answer, "c-1"])
+    manager.stubber.stub_describe_contact(
+        chosen["Id"], "c-1", {"Id": "c-1", "Channel": "CHAT", "Cases": CASES}
+    )
+
+    result = manager.scenario.run()
+
+    out = capsys.readouterr().out
+    assert result is not False
+    assert "2 active instances" in out
+    assert f"Using instance: {chosen['InstanceAlias']}" in out
+    assert "REF12345" in out
+
+
+def test_single_active_instance_is_not_prompted(manager, capsys):
+    manager.stubber.stub_list_instances(
+        [ACTIVE_INSTANCE, {"Id": "x", "InstanceStatus": "CREATION_FAILED"}]
+    )
+    manager.stubber.stub_describe_contact(
+        INSTANCE_ID, "c-1", {"Id": "c-1", "Channel": "CHAT"}
+    )
+
+    manager.scenario.run(contact_id="c-1")
+
+    out = capsys.readouterr().out
+    assert "Using instance: my-instance" in out
+    assert "active instances" not in out

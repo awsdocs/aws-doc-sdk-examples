@@ -76,7 +76,7 @@ The scenario performs the following steps:
 
 1. **List instances**: Call `ListInstances` to retrieve available Amazon Connect instances. Follow `NextToken` until all pages are read.
 2. **Handle no instances**: If the list is empty, or no instance has `InstanceStatus` of `ACTIVE`, display a message explaining that an active Amazon Connect instance is required (see Resources), and exit without calling any other action.
-3. **Select an instance**: Identify the target instance by its ID or alias. Confirm its `InstanceStatus` is `ACTIVE`.
+3. **Select an instance**: If exactly one instance is `ACTIVE`, use it automatically. If several are `ACTIVE`, list them by alias and ID and ask the user which one to use, because a `ContactId` is valid only in the instance that owns it. Confirm the chosen instance's `InstanceStatus` is `ACTIVE`.
 4. **Prepare identifiers**: Store the `InstanceId` for use in subsequent API calls. Prompt the user for an optional `ContactId`. A contact that has a linked case is the best input for this scenario. If the user provides one, skip Step 1 and go to Step 2. If the user does not, continue with Step 1.
 
 ---
