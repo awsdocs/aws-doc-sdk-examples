@@ -121,8 +121,11 @@ Use the **SearchContacts** action to find contacts within a recent time range. T
 
 Use the **DescribeContact** action to retrieve the full details of a specific contact, including the new `Cases` field.
 
-- **If the user supplied a `ContactId`**: Describe that contact only.
-- **If contacts came from Step 1**: Describe the contacts in order, up to a small fixed limit (for example, 20), and stop at the first contact whose `Cases` field is non-empty. If none of them has cases, display a message saying so and suggest supplying a `ContactId` of a contact that is linked to a case. Do not treat this as an error.
+- **If the user supplied a `ContactId`**: Describe that contact only. If the contact can't be read, display a message and end with a failure result. If the error is `AccessDeniedException`, the message says access to the contact was denied and names the `connect:DescribeContact` permission. For any other error, the message tells the user to check that the `ContactId` belongs to this instance and is less than 24 months old.
+- **If contacts came from Step 1**: Describe the contacts in order, up to a small fixed limit (for example, 20), and stop at the first contact whose `Cases` field is non-empty. If a contact can't be described, display a message, skip it, and count it as unread. Count a contact as read only after `DescribeContact` succeeds. If no contact has cases, display a summary of how many contacts were read and how many were unread, and suggest supplying a `ContactId` of a contact that is linked to a case.
+  - If at least one contact was read, the run succeeds. The summary reads "Read N contact(s); none have associated cases." If any contacts were unread, it adds "M contact(s) could not be read."
+  - If no contact could be read, the summary says that M contact(s) could not be read, so no cases could be checked, and that the likely cause is missing permissions on `DescribeContact`. The run ends with a failure result. It must not say that the contacts have no cases.
+- **Exit status**: A failure result makes the command-line entry point exit with a non-zero code, and the closing message is "Scenario ended without reading any contact." Otherwise it exits with 0. Finding no active instance, or no contacts in the time range, is not a failure.
 
 #### Action: DescribeContact
 
@@ -189,6 +192,7 @@ This feature enables more efficient contact center workflows by providing agents
 | ListInstances | InvalidRequestException | Validate that the request parameters are well-formed before calling. Log the error message and prompt the user to check their AWS credentials and permissions. |
 | ListInstances | InternalServiceException | Internal server error. Log the error and retry later. |
 | DescribeContact | ResourceNotFoundException | The specified contact or instance was not found. Verify that the `InstanceId` and `ContactId` are correct and that the contact data has not expired (24-month retention window). |
+| DescribeContact | AccessDeniedException | The caller isn't allowed to describe the contact. Don't report this as "no cases" or blame the `ContactId`. When a `ContactId` was supplied, display an access-denied message that names `connect:DescribeContact` and end with a failure result. When searching, count the contact as unread and continue. |
 | DescribeContact | InvalidParameterException | One or more parameters are not valid. Verify the `InstanceId` and `ContactId` formats. |
 | DescribeContact | InvalidRequestException | The request is not valid. Log the error message and check the request. |
 | DescribeContact | InternalServiceException | Internal server error. Log the error and retry later. |

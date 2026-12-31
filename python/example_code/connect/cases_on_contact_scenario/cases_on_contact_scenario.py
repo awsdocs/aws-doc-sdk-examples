@@ -52,11 +52,13 @@ class CasesOnContactScenario:
         self.connect_wrapper = connect_wrapper
         self.instance_id: Optional[str] = None
 
-    def run(self, contact_id: Optional[str] = None) -> None:
+    def run(self, contact_id: Optional[str] = None) -> bool:
         """
         Runs the Cases on Contact scenario end to end.
 
         :param contact_id: An optional ContactId to describe directly.
+        :return: True if the scenario succeeded, False if a lookup failed.
+            Finding no active instance is not a failure.
         """
         print("=" * 68)
         print("Amazon Connect — Cases on Contact Scenario")
@@ -66,7 +68,7 @@ class CasesOnContactScenario:
         # ----- Setup: find an active instance -----
         self.instance_id = self._setup()
         if self.instance_id is None:
-            return
+            return True
 
         # ----- Determine which contact to describe -----
         if contact_id is None:
@@ -74,15 +76,19 @@ class CasesOnContactScenario:
 
         if contact_id:
             # User supplied a ContactId — go straight to describe.
-            self._describe_and_display(contact_id)
+            succeeded = self._describe_and_display(contact_id)
         else:
             # Search for recent contacts and inspect them.
-            self._search_and_inspect()
+            succeeded = self._search_and_inspect()
 
         print()
         print("=" * 68)
-        print("Scenario complete. No cleanup required (read-only operations).")
+        if succeeded:
+            print("Scenario complete. No cleanup required (read-only operations).")
+        else:
+            print("Scenario ended without reading any contact.")
         print("=" * 68)
+        return succeeded
 
     # ------------------------------------------------------------------
     # Setup
@@ -136,10 +142,12 @@ class CasesOnContactScenario:
     # Step 1: Search contacts
     # ------------------------------------------------------------------
 
-    def _search_and_inspect(self) -> None:
+    def _search_and_inspect(self) -> bool:
         """
         Searches for recent contacts and describes them until one with cases
         is found (or the limit is reached).
+
+        :return: True when the search completes normally, False if a lookup failed.
         """
         print("\nStep 1: Searching for contacts in the last 7 days...")
         end_time = datetime.now(timezone.utc)
@@ -157,7 +165,7 @@ class CasesOnContactScenario:
                 "\nNo contacts found in the last 7 days. "
                 "Try widening the time range or supply a ContactId directly."
             )
-            return
+            return True
 
         print(
             f"\nFound {len(contacts)} contact(s). "
@@ -165,6 +173,8 @@ class CasesOnContactScenario:
         )
 
         checked = 0
+        read_without_cases = 0
+        unread = 0
         for contact_summary in contacts[:MAX_CONTACTS_TO_CHECK]:
             cid = contact_summary.get("Id")
             if cid is None:
@@ -177,39 +187,57 @@ class CasesOnContactScenario:
                 )
             except ClientError:
                 print("  Couldn't describe this contact. Skipping it.")
+                unread += 1
                 continue
+            read_without_cases += 1
             cases = contact.get("Cases", [])
             if cases:
                 print(f"\n  Contact {cid} has {len(cases)} associated case(s)!")
                 self._display_cases(cases)
-                return
+                return True
 
-        print(
-            f"\nChecked {checked} contact(s) — none have associated cases. "
-            "Try supplying a ContactId of a contact that is linked to a case."
-        )
+        if read_without_cases == 0 and unread > 0:
+            print(
+                f"\n{unread} contact(s) could not be read, so no cases could be "
+                "checked. The likely cause is missing permissions on "
+                "DescribeContact."
+            )
+            return False
+
+        print(f"\nRead {read_without_cases} contact(s); none have associated cases.")
+        if unread > 0:
+            print(f"{unread} contact(s) could not be read.")
+        print("Try supplying a ContactId of a contact that is linked to a case.")
+        return True
 
     # ------------------------------------------------------------------
     # Step 2: Describe a single contact
     # ------------------------------------------------------------------
 
-    def _describe_and_display(self, contact_id: str) -> None:
+    def _describe_and_display(self, contact_id: str) -> bool:
         """
         Describes a single contact and displays its case associations.
 
         :param contact_id: The ContactId to describe.
+        :return: True if the contact was read, False if the lookup failed.
         """
         print(f"\nStep 2: Describing contact {contact_id}...")
         try:
             contact = self.connect_wrapper.describe_contact(
                 instance_id=self.instance_id, contact_id=contact_id
             )
-        except ClientError:
-            print(
-                "  Couldn't describe that contact. Check that the ContactId "
-                "belongs to this instance and is less than 24 months old."
-            )
-            return
+        except ClientError as err:
+            if err.response.get("Error", {}).get("Code") == "AccessDeniedException":
+                print(
+                    "  Access to that contact was denied. Check that your "
+                    "credentials allow the connect:DescribeContact permission."
+                )
+            else:
+                print(
+                    "  Couldn't describe that contact. Check that the ContactId "
+                    "belongs to this instance and is less than 24 months old."
+                )
+            return False
 
         channel = contact.get("Channel", "N/A")
         initiation = contact.get("InitiationMethod", "N/A")
@@ -222,6 +250,7 @@ class CasesOnContactScenario:
             self._display_cases(cases)
         else:
             print("\n  No cases are associated with this contact.")
+        return True
 
     # ------------------------------------------------------------------
     # Step 3: Display case information
@@ -252,7 +281,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     wrapper = ConnectWrapper.from_client()
     scenario = CasesOnContactScenario(wrapper)
-    scenario.run()
+    sys.exit(0 if scenario.run() else 1)
 
 
 if __name__ == "__main__":
