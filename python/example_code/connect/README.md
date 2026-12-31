@@ -53,7 +53,7 @@ _Actions_ are code excerpts from larger programs and must be run in context. Whi
 
 - [DescribeContact](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L47)
 - [ListInstances](acs_describe_contact_api_contact_lens_section_scenario/connect_wrapper.py#L89)
-- [SearchContacts](cases_on_contact_scenario/cases_on_contact_wrapper.py#L92)
+- [SearchContacts](cases_on_contact_scenario/cases_on_contact_wrapper.py#L90)
 
 
 <!--custom.examples.start-->
@@ -93,6 +93,7 @@ Start the example by running the following at a command prompt:
 ```
 python cases_on_contact_scenario/cases_on_contact_scenario.py
 ```
+
 
 <!--custom.scenarios.connect_Scenario_CasesOnContact.start-->
 <!--custom.scenarios.connect_Scenario_CasesOnContact.end-->
