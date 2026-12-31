@@ -25,7 +25,7 @@ import tempfile
 import uuid
 from typing import Optional
 
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 from polly_tagging_wrapper import PollyWrapper
 
@@ -93,8 +93,8 @@ class PollyTagrisScenario:
             cleanup_error = self._cleanup()
         if cleanup_error is not None:
             raise RuntimeError(
-                f"Cleanup failed. Delete lexicon '{self.lexicon_name}' manually "
-                f"to avoid leaving it in your account."
+                f"Cleanup failed. Check whether lexicon '{self.lexicon_name}' still "
+                f"exists, and delete it manually to avoid leaving it in your account."
             ) from cleanup_error
 
         print("-" * 68)
@@ -231,34 +231,42 @@ class PollyTagrisScenario:
                 modified = attrs.get("LastModified", "N/A")
                 print(f"  {name}  ARN: {arn}  Language: {lang}  Modified: {modified}")
 
-    def _cleanup(self) -> Optional[ClientError]:
+    def _cleanup(self) -> Optional[Exception]:
         """
         Cleans up by deleting the lexicon, but only if this run created it, and
-        by removing the generated audio file.
+        by removing the generated audio file. The audio file is removed even if
+        the delete fails, including when the connection to Amazon Polly is lost.
 
         :return: The unexpected error from DeleteLexicon, or None.
         """
         print("\nCleanup: Deleting the demo lexicon...")
         cleanup_error = None
-        if self.lexicon_created:
-            try:
-                self.polly_wrapper.delete_lexicon(self.lexicon_name)
-                print(f"  Deleted lexicon '{self.lexicon_name}'.")
-            except ClientError as err:
-                if err.response["Error"]["Code"] == "LexiconNotFoundException":
-                    print(f"  Lexicon '{self.lexicon_name}' was already deleted.")
-                else:
-                    logger.error(
-                        "Couldn't delete lexicon '%s'. Delete it manually: %s",
-                        self.lexicon_name,
-                        err,
-                    )
+        try:
+            if self.lexicon_created:
+                try:
+                    self.polly_wrapper.delete_lexicon(self.lexicon_name)
+                    print(f"  Deleted lexicon '{self.lexicon_name}'.")
+                except ClientError as err:
+                    if err.response["Error"]["Code"] == "LexiconNotFoundException":
+                        print(f"  Lexicon '{self.lexicon_name}' was already deleted.")
+                    else:
+                        cleanup_error = err
+                except BotoCoreError as err:
+                    # For example, EndpointConnectionError. The lexicon might
+                    # or might not have been deleted.
                     cleanup_error = err
-        else:
-            print("  No lexicon was created, so there is nothing to delete.")
-        # Remove any generated audio file, even if the delete failed.
-        if self.audio_path is not None and os.path.exists(self.audio_path):
-            os.remove(self.audio_path)
+                if cleanup_error is not None:
+                    logger.error(
+                        "Couldn't confirm that lexicon '%s' was deleted. Check "
+                        "whether it still exists and delete it manually: %s",
+                        self.lexicon_name,
+                        cleanup_error,
+                    )
+            else:
+                print("  No lexicon was created, so there is nothing to delete.")
+        finally:
+            if self.audio_path is not None and os.path.exists(self.audio_path):
+                os.remove(self.audio_path)
         return cleanup_error
 
 

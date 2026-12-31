@@ -11,7 +11,7 @@ import re
 from unittest.mock import MagicMock
 
 import pytest
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, EndpointConnectionError
 
 from polly_tagris_scenario import (
     EXPECTED_ADDED_TAGS,
@@ -103,3 +103,25 @@ def test_cleanup_tolerates_lexicon_already_deleted():
     wrapper = make_wrapper(good_tags())
     wrapper.delete_lexicon.side_effect = client_error("LexiconNotFoundException")
     PollyTagrisScenario(wrapper).run()
+
+
+def test_run_raises_and_removes_audio_when_connection_lost_during_delete():
+    wrapper = make_wrapper(good_tags())
+    wrapper.delete_lexicon.side_effect = EndpointConnectionError(
+        endpoint_url="https://polly.us-east-1.amazonaws.com"
+    )
+    scenario = PollyTagrisScenario(wrapper)
+    with pytest.raises(RuntimeError, match=scenario.lexicon_name) as exc_info:
+        scenario.run()
+    assert isinstance(exc_info.value.__cause__, EndpointConnectionError)
+    assert scenario.audio_path is not None
+    assert not os.path.exists(scenario.audio_path)
+
+
+def test_audio_removed_when_delete_raises_unexpected_error():
+    wrapper = make_wrapper(good_tags())
+    wrapper.delete_lexicon.side_effect = ValueError("unexpected")
+    scenario = PollyTagrisScenario(wrapper)
+    with pytest.raises(ValueError):
+        scenario.run()
+    assert not os.path.exists(scenario.audio_path)
