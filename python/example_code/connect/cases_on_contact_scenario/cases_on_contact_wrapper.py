@@ -60,7 +60,6 @@ class ConnectWrapper:
             )
             raise
 
-
     def describe_contact(self, instance_id: str, contact_id: str) -> Dict[str, Any]:
         """
         Retrieves detailed information about a specific contact, including the
@@ -87,7 +86,6 @@ class ConnectWrapper:
                 err.response["Error"]["Message"],
             )
             raise
-
 
     # snippet-start:[python.example_code.connect.SearchContacts]
     def search_contacts(

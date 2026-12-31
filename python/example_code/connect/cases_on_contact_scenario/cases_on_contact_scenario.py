@@ -185,7 +185,7 @@ class CasesOnContactScenario:
         )
 
         checked = 0
-        read_without_cases = 0
+        read_count = 0
         unread = 0
         for contact_summary in contacts[:MAX_CONTACTS_TO_CHECK]:
             cid = contact_summary.get("Id")
@@ -201,14 +201,14 @@ class CasesOnContactScenario:
                 print("  Couldn't describe this contact. Skipping it.")
                 unread += 1
                 continue
-            read_without_cases += 1
+            read_count += 1
             cases = contact.get("Cases", [])
             if cases:
                 print(f"\n  Contact {cid} has {len(cases)} associated case(s)!")
                 self._display_cases(cases)
                 return True
 
-        if read_without_cases == 0 and unread > 0:
+        if read_count == 0 and unread > 0:
             print(
                 f"\n{unread} contact(s) could not be read, so no cases could be "
                 "checked. The likely cause is missing permissions on "
@@ -216,7 +216,7 @@ class CasesOnContactScenario:
             )
             return False
 
-        print(f"\nRead {read_without_cases} contact(s); none have associated cases.")
+        print(f"\nRead {read_count} contact(s); none have associated cases.")
         if unread > 0:
             print(f"{unread} contact(s) could not be read.")
         print("Try supplying a ContactId of a contact that is linked to a case.")

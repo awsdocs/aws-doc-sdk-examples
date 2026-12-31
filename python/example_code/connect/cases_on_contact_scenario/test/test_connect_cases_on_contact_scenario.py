@@ -248,10 +248,9 @@ def test_main_exits_zero_when_contact_is_read(manager, input_mocker, monkeypatch
     input_mocker.mock_answers(["c-1"])
     manager.stub_instance()
     manager.stub_describe("c-1", {"Id": "c-1", "Cases": CASES})
-    try:
+    with pytest.raises(SystemExit) as exc_info:
         main()
-    except SystemExit as exc:
-        assert exc.code == 0
+    assert exc_info.value.code == 0
 
 
 # ----- Preservation: output for runs unaffected by the denied-lookup fix -----

@@ -116,6 +116,8 @@ class ConnectStubber(ExampleStubber):
                 "StartTime": start_time,
                 "EndTime": end_time,
             },
+            # The wrapper passes PaginationConfig PageSize, which the botocore
+            # paginator sends on the wire as MaxResults.
             "MaxResults": max_results,
         }
         if request_token is not None:
