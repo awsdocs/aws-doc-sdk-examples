@@ -11,7 +11,7 @@ mocked so the test runs without human interaction.
 import pytest
 
 from cases_on_contact_scenario import CasesOnContactScenario
-from connect_wrapper import ConnectWrapper
+from cases_on_contact_wrapper import ConnectWrapper
 
 
 @pytest.mark.integ

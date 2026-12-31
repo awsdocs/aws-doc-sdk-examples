@@ -14,7 +14,6 @@ from botocore.exceptions import ClientError
 logger = logging.getLogger(__name__)
 
 
-# snippet-start:[python.example_code.connect.Hello]
 def hello_connect() -> None:
     """
     Calls ListInstances to verify connectivity to Amazon Connect and prints
@@ -46,7 +45,6 @@ def hello_connect() -> None:
         raise
 
 
-# snippet-end:[python.example_code.connect.Hello]
 
 
 if __name__ == "__main__":

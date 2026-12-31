@@ -11,7 +11,7 @@ import boto3
 import pytest
 from botocore.exceptions import ClientError
 
-from connect_wrapper import ConnectWrapper
+from cases_on_contact_wrapper import ConnectWrapper
 
 INSTANCE_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 CONTACT_ID = "11111111-2222-3333-4444-555555555555"

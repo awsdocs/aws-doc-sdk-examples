@@ -16,7 +16,7 @@ from botocore.exceptions import ClientError
 logger = logging.getLogger(__name__)
 
 
-# snippet-start:[python.example_code.connect.ConnectWrapper.decl]
+# snippet-start:[python.example_code.connect.CasesOnContact.ConnectWrapper.decl]
 class ConnectWrapper:
     """Encapsulates Amazon Connect operations for the Cases on Contact feature."""
 
@@ -36,9 +36,8 @@ class ConnectWrapper:
         connect_client = boto3.client("connect")
         return cls(connect_client)
 
-    # snippet-end:[python.example_code.connect.ConnectWrapper.decl]
+    # snippet-end:[python.example_code.connect.CasesOnContact.ConnectWrapper.decl]
 
-    # snippet-start:[python.example_code.connect.ListInstances]
     def list_instances(self) -> List[Dict[str, Any]]:
         """
         Lists all Amazon Connect instances in the account using pagination.
@@ -61,9 +60,7 @@ class ConnectWrapper:
             )
             raise
 
-    # snippet-end:[python.example_code.connect.ListInstances]
 
-    # snippet-start:[python.example_code.connect.DescribeContact]
     def describe_contact(self, instance_id: str, contact_id: str) -> Dict[str, Any]:
         """
         Retrieves detailed information about a specific contact, including the
@@ -91,7 +88,6 @@ class ConnectWrapper:
             )
             raise
 
-    # snippet-end:[python.example_code.connect.DescribeContact]
 
     # snippet-start:[python.example_code.connect.SearchContacts]
     def search_contacts(

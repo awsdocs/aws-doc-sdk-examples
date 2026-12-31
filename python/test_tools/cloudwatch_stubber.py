@@ -137,6 +137,47 @@ class CloudWatchStubber(ExampleStubber):
             "put_metric_alarm", expected_params, response, error_code=error_code
         )
 
+    def stub_put_metric_alarm_with_actions(
+        self,
+        alarm_name,
+        alarm_description,
+        metric_name,
+        namespace,
+        statistic,
+        period,
+        evaluation_periods,
+        threshold,
+        comparison_operator,
+        alarm_actions,
+        actions_enabled=True,
+        treat_missing_data="notBreaching",
+        error_code=None,
+    ):
+        expected_params = {
+            "AlarmName": alarm_name,
+            "AlarmDescription": alarm_description,
+            "ActionsEnabled": actions_enabled,
+            "AlarmActions": alarm_actions,
+            "MetricName": metric_name,
+            "Namespace": namespace,
+            "Statistic": statistic,
+            "Period": period,
+            "EvaluationPeriods": evaluation_periods,
+            "Threshold": threshold,
+            "ComparisonOperator": comparison_operator,
+            "TreatMissingData": treat_missing_data,
+        }
+        self._stub_bifurcator(
+            "put_metric_alarm", expected_params, error_code=error_code
+        )
+
+    def stub_describe_alarms(self, alarm_names, alarms, error_code=None):
+        expected_params = {"AlarmNames": alarm_names}
+        response = {"MetricAlarms": alarms}
+        self._stub_bifurcator(
+            "describe_alarms", expected_params, response, error_code=error_code
+        )
+
     def stub_describe_alarms_for_metric(self, namespace, name, alarms, error_code=None):
         expected_params = {"Namespace": namespace, "MetricName": name}
         response = {

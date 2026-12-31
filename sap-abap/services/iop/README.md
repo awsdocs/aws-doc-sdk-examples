@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for SAP ABAP to work with AWS IoT data.
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_AWS IoT data _
+_AWS IoT data lets you publish messages to MQTT topics and get, update, and delete the shadows of your AWS IoT things._
 
 ## ⚠ Important
 

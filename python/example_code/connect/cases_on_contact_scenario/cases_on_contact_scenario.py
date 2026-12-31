@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 
 from botocore.exceptions import ClientError
 
-from connect_wrapper import ConnectWrapper
+from cases_on_contact_wrapper import ConnectWrapper
 
 # Add relative path to include demo_tools in this code example without need for setup.
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))

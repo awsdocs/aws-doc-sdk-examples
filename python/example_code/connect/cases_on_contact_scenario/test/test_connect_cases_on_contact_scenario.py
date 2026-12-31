@@ -16,7 +16,7 @@ from cases_on_contact_scenario import (
     CasesOnContactScenario,
     main,
 )
-from connect_wrapper import ConnectWrapper
+from cases_on_contact_wrapper import ConnectWrapper
 
 INSTANCE_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 ACTIVE_INSTANCE = {

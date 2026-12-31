@@ -7,7 +7,7 @@ Shows how to use the AWS SDK for Python (Boto3) to work with AWS IoT Greengrass 
 <!--custom.overview.start-->
 <!--custom.overview.end-->
 
-_AWS IoT Greengrass V2 _
+_AWS IoT Greengrass V2 is an open-source edge runtime and cloud service for building, deploying, and managing software on IoT devices._
 
 ## ⚠ Important
 
